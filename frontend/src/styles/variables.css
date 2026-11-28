@@ -17,8 +17,6 @@
   --amarelo-400: #ffe600;
   --creme-50: #fffbe6;
   --creme-100: #fff3a3;
-  --roxo-100: #ece6f8;
-  --roxo-700: #5b3a9e;
   --petroleo-800: #12302f;
   --petroleo-950: #062a2a;
   --ambar-25: #fffbe8;
@@ -121,8 +119,8 @@
   --cor-decor-laco: var(--lima-600);
   --cor-decor-azul: var(--azul-500);
   --cor-decor-mancha: var(--amarelo-400);
-  --cor-eyebrow: var(--roxo-700);
-  --cor-eyebrow-fundo: var(--roxo-100);
+  --cor-eyebrow: var(--azul-700);
+  --cor-eyebrow-fundo: var(--azul-50);
 
   /* gráficos (SVG) */
   --cor-grafico-fundo: var(--cinza-0);
