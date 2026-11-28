@@ -8,6 +8,7 @@ Os detalhes técnicos estão no [README](../README.md).
 - **Projeto:** GenDIA — triagem de variantes genéticas com filtro brasileiro (piloto: diabetes MODY)
 - **Track:** Saúde
 - **Repositório:** https://github.com/deeadly137/GenDIA
+- **Versão online:** https://gendia-ochre.vercel.app (laboratorio@gendia.demo ou clinica@gendia.demo, senha gendia-demo-2026)
 - **Equipe:** Alane, Gustavo, João e Laura
 
 ## Resumo (para o campo "Descrição do projeto")

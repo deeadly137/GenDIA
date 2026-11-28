@@ -65,6 +65,11 @@ humana. O tempo por VUS vem de genes de câncer, não de MODY.
 2025, p. 205 · ³ JAMA Netw Open 2023, doi:10.1001/jamanetworkopen.2023.39571 ·
 ⁴ Sirugo et al., Cell 2019, doi:10.1016/j.cell.2019.02.048
 
+## Versão online
+
+**https://gendia-ochre.vercel.app** (contas de demonstração abaixo). Publicada pela
+Vercel a cada push na `main`; cada PR ganha um link de prévia.
+
 ## Subir em um comando
 
 ```bash
