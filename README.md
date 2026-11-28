@@ -1,6 +1,6 @@
 # GenDIA — triagem de variantes genéticas com filtro brasileiro
 
-> **Piloto: diabetes MODY** · Track Saúde · Hack IA Brasil 2026
+> **Para qualquer doença genética; o diabetes MODY é o exemplo implementado** · Track Saúde · Hack IA Brasil 2026
 > **A IA sugere; o geneticista decide e assina.**
 
 ![Capa do GenDIA](docs/capa/capa.png)
@@ -29,9 +29,10 @@
 
 ## 1. O que é
 
-**Problema.** Quando o exame genético de um jovem com suspeita de diabetes
-genético (MODY) volta com uma **variante de significado incerto (VUS)**, o
-diagnóstico não fecha. Sem diagnóstico, o paciente pode seguir com o
+**Problema.** Em qualquer doença genética, quando o exame do paciente volta com
+uma **variante de significado incerto (VUS)**, o diagnóstico não fecha e o
+tratamento e o aconselhamento da família ficam em suspenso. Exemplo que
+implementamos: no diabetes genético (MODY), o paciente pode seguir com o
 tratamento errado (insulina quando um comprimido bastaria).
 
 **Dor.** Interpretar uma VUS à mão leva cerca de **30 minutos** (60 min para a
@@ -41,7 +42,10 @@ bases de referência quase não têm brasileiros: até 2019, **78%** dos
 participantes de grandes estudos genéticos eram europeus⁴.
 
 **Produto.** O **GenDIA** é uma ferramenta web para o geneticista do laboratório
-ou do serviço de referência em doenças raras. Ele recebe a **fila de VUS já
+ou do serviço de referência em doenças raras. O método vale para qualquer
+doença genética (critérios ACMG/AMP, predição de dano da proteína e frequência
+populacional, com o filtro brasileiro); **MODY é o exemplo que implementamos
+de ponta a ponta**, com 7 genes. Ele recebe a **fila de VUS já
 ordenada por prioridade de reanálise** e, para cada variante, mostra:
 
 - os **critérios ACMG/AMP** aplicados e os pontos de cada um (auditável);
@@ -63,16 +67,16 @@ Duas IAs, dois papéis:
 
 ## 2. Impacto
 
-- **Quem tem o problema:** pacientes com suspeita de MODY e VUS no exame; o
+- **Quem tem o problema:** pacientes de doenças genéticas com VUS no exame (no exemplo, suspeita de MODY); o
   geneticista sobrecarregado (poucos profissionais para muitas variantes); o
   médico do serviço de referência, que recebe um laudo que não conclui.
-- **O quanto muda:** a fila inteira de **2.441 VUS** dos 7 genes de MODY é
+- **O quanto muda:** no exemplo MODY, a fila inteira de **2.441 VUS** dos 7 genes é
   organizada e priorizada em **66–88 ms**; uma variante é analisada em
   **cerca de 2 ms**. Estimativa: 2.441 VUS × ~30 min ≈ **1.200 horas** de
   trabalho manual viram uma lista priorizada para revisão humana.
   *Estimativa, não medição em serviço real; o tempo por VUS vem de estudo em
   genes de câncer, não de MODY.*
-- **Por que importa no MODY:** um diagnóstico correto pode trocar a insulina por
+- **Exemplo (MODY):** um diagnóstico correto pode trocar a insulina por
   comprimido e permitir o rastreio da família.
 - **Equidade:** o ABraOM faz a ferramenta enxergar a população brasileira. Na
   demo, **HNF1B p.Ala531Pro** é VUS sem o ABraOM e passa a *provavelmente
@@ -110,7 +114,7 @@ Duas IAs, dois papéis:
   segura.
 - **Caminho para crescer:** 2 laboratórios nacionais do exoma no SUS e 50
   serviços habilitados em doenças raras em 17 UFs (2 na Paraíba). Próximos
-  passos: ampliar para outras doenças (o catálogo na tela já mostra "Em breve"),
+  passos: ligar outras doenças genéticas (basta incluir os genes e as frequências na base; o seletor de doenças da tela já lista as demais como "Em breve"),
   incluir variantes não missense, e saída em FHIR para integrar com e-SUS, PEC e
   RNDS. **Essas integrações não foram feitas.**
 - **Implantação simples:** roda como uma função Python (Vercel) ou com um
@@ -270,7 +274,7 @@ a lê.
 
 ## 8. Limitações
 
-- Piloto em **7 genes de MODY**; outras doenças exigem ampliar a base.
+- A ferramenta foi desenhada para qualquer doença genética, mas **só MODY (7 genes) está implementado e validado**; as demais exigem incluir a base de variantes e revisar os limiares do motor, que hoje seguem o ClinGen Monogenic Diabetes VCEP.
 - **Só variantes missense**; stop-gain e perda do códon inicial ficam fora.
 - Poucas benignas no gabarito (75), o que limita a especificidade medida.
 - O `escore` é pontuação normalizada, **não é probabilidade**.
