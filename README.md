@@ -74,6 +74,21 @@ Requisitos: Python 3.13+ (testado no 3.13) e acesso à internet só na primeira
 execução (instalação das dependências em ambiente isolado `.venv/` dentro do
 projeto). Nenhuma base externa é baixada: os dados já estão em `data/`.
 
+### Rodar no Windows
+
+O `run.sh` é para Linux e macOS. No Windows, na pasta do projeto, pelo PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pytest tests -q                          # testes (opcional)
+$env:GENDIA_AUTH = "1"                                             # liga o login das contas de demonstração, como o run.sh
+.venv\Scripts\python -m uvicorn src.api.app:app --port 8000      # abre em http://localhost:8000
+```
+
+Para o resumo pelo Gemini, defina antes `$env:GEMINI_API_KEY = "<sua chave>"`;
+sem a chave, a API usa o texto pronto.
+
 ## Endpoints
 
 ### `POST /api/analisar`
@@ -157,7 +172,7 @@ Resposta real com o motor, em uma execução local (o tempo varia por máquina):
   "escopo": "VUS/conflitantes sem rótulo: rotulo vazio e classe ClinVar 'Uncertain significance*' ou 'Conflicting*'",
   "n_variantes": 2441,
   "itens_retornados": 1,
-  "ordenacao": "prioridade_reanalise decrescente; empates por gene, mudanca e variante_id (ordem determinística)",
+  "ordenacao": "prioridade_reanalise decrescente; empates por am_score decrescente (nulos por último); depois gene, mudanca e variante_id (ordem determinística)",
   "tempo_total_ms": 69.914,
   "tempo_medio_por_variante_ms": 0.028642,
   "fila": [
@@ -169,6 +184,7 @@ Resposta real com o motor, em uma execução local (o tempo varia por máquina):
       "classe": "vus_mantida",
       "pontos": 5,
       "escore": 0.75,
+      "am_score": 0.9,
       "prioridade_reanalise": 100,
       "mudou_com_abraom": false
     }
@@ -241,6 +257,21 @@ inicial (`p.Met1`) e um ID inválido ficam em `data/quarentena.tsv`. Pares gene/
 ABraOM: uso acadêmico não comercial; citar **Naslavsky et al. 2022**. Não colocar
 arquivos brutos em repositório público.
 
+## Licenças
+
+- **Código deste repositório:** MIT (arquivo [`LICENSE`](LICENSE)). A licença vale só
+  para o código; os dados de terceiros seguem as licenças abaixo.
+- **AlphaMissense:** as predições atuais estão sob **CC BY 4.0** (Zenodo, versão
+  v3 de 13/03/2024; o código do AlphaMissense é Apache 2.0). A primeira versão
+  (v1, 2023) era CC BY-NC-SA 4.0. Citar Cheng et al., Science 2023.
+- **ABraOM:** a página inicial do ABraOM diz "For Academic use only" (uso
+  comercial só com acordo), e a página de termos cita a licença ODbL. Por
+  segurança, tratamos como **uso acadêmico, não comercial**. Citar
+  **Naslavsky et al. 2022** (Nature Communications, WGS de 1.171 brasileiros).
+  Os arquivos brutos não ficam no repositório.
+- **gnomAD:** dados abertos do Broad Institute; citar a versão usada (v4).
+- **ClinVar:** dados públicos do NCBI/NIH; usado só como gabarito.
+
 ## Estado atual / pendências
 
 - [x] FastAPI na porta 8000: `/api/analisar`, `/api/exemplos`, `/api/metricas` e `/api/fila`.
@@ -256,12 +287,24 @@ arquivos brutos em repositório público.
 - [ ] Outras doenças além de MODY: a API analisa só os 7 genes de MODY.
 - [ ] Integração com prontuário/e-SUS/RNDS: etapa futura, fora do MVP.
 
-## Ferramentas de IA usadas no desenvolvimento
+## Ferramentas de IA usadas
 
-GLM-5.3, Kimi K2.7 Code, DeepSeek V4.1 Flash, Devin, Claude (agentes do
-OpenBot), Gemini (resumos no produto), AlphaMissense e ESM-2 (escores de
-variantes). *Lista final a confirmar pela equipe.*
+**No produto** (o que roda para o usuário):
 
+- **AlphaMissense** (Google DeepMind): escores pré-calculados de dano na proteína,
+  usados pelo motor nos critérios PP3/BP4 com os cortes calibrados pelo ClinGen.
+- **Gemini** (`gemini-3.6-flash`, Google): escreve o resumo para o médico; sem chave
+  ou com falha, a API usa texto pronto.
+
+O motor de evidências é feito de regras (ACMG/AMP) e não é um modelo treinado. O
+ESM-2 **não é usado**: a coluna `esm_delta` existe nos dados, mas o motor não a lê.
+
+**No desenvolvimento** (escrever código, testes e documentação):
+
+- Agentes do **OpenBot** com GLM-5.3, Kimi K2.7 Code, DeepSeek V4.1 Flash e
+  **Claude** (Opus 5.5 e Haiku 5.5).
+- **Claude Code**.
+- **Devin**.
 
 ## Interface (GenDIA)
 

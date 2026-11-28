@@ -113,6 +113,7 @@ class ItemFila(BaseModel):
     classe: Literal["provavelmente_patogenica", "vus_mantida", "provavelmente_benigna"]
     pontos: Optional[int]
     escore: float
+    am_score: Optional[float]
     prioridade_reanalise: int
     mudou_com_abraom: bool
 

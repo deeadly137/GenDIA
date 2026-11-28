@@ -37,7 +37,7 @@ CAMPOS_FILA = {
 }
 CAMPOS_ITEM = {
     "posicao", "variante_id", "gene", "mudanca", "classe", "pontos", "escore",
-    "prioridade_reanalise", "mudou_com_abraom",
+    "am_score", "prioridade_reanalise", "mudou_com_abraom",
 }
 
 
@@ -303,12 +303,35 @@ def test_fila_ordenada_por_prioridade_e_campos_do_contrato():
     prioridades = [item["prioridade_reanalise"] for item in fila]
     assert prioridades == sorted(prioridades, reverse=True)
     assert [item["posicao"] for item in fila] == list(range(1, 51))
-    # empates com prioridade igual vêm em gene crescente (determinístico)
+    # empates de prioridade: am_score decrescente, nulos por último
     for a, b in zip(fila, fila[1:]):
         if a["prioridade_reanalise"] == b["prioridade_reanalise"]:
-            assert (a["gene"], a["mudanca"], a["variante_id"]) <= (
-                b["gene"], b["mudanca"], b["variante_id"]
-            )
+            am_a, am_b = a["am_score"], b["am_score"]
+            if am_a is None or am_b is None:
+                assert am_a is not None or am_b is None
+            else:
+                assert am_a >= am_b
+
+
+def test_fila_desempate_por_am_score_e_ordem_estavel():
+    r1 = cliente.get("/api/fila").json()
+    r2 = cliente.get("/api/fila").json()
+    assert [i["variante_id"] for i in r1["fila"]] == [i["variante_id"] for i in r2["fila"]]
+    fila = r1["fila"]
+    assert "am_score" in r1["ordenacao"] or "am_score" in fila[0]
+    chaves = [
+        (-i["prioridade_reanalise"], i["am_score"] is None,
+         -(i["am_score"] or 0.0), i["gene"], i["mudanca"], i["variante_id"])
+        for i in fila
+    ]
+    assert chaves == sorted(chaves)
+    # no bloco de maior prioridade, os am_score conhecidos não podem ficar atrás de nulos
+    topo = fila[0]["prioridade_reanalise"]
+    bloco = [i for i in fila if i["prioridade_reanalise"] == topo]
+    nulos = [k for k, i in enumerate(bloco) if i["am_score"] is None]
+    com_valor = [k for k, i in enumerate(bloco) if i["am_score"] is not None]
+    if nulos and com_valor:
+        assert max(com_valor) < min(nulos)
     # o topo é a maior prioridade da fila
     assert fila[0]["prioridade_reanalise"] >= fila[1]["prioridade_reanalise"]
 

@@ -10,7 +10,8 @@ Alane) quando disponível — migração automática, sem reiniciar a aplicaçã
 Sem o motor, pontua com o fallback interno, sempre identificado.
 
 Ordenação: ``prioridade_reanalise`` decrescente (0 = benigna, sem urgência;
-100 = máxima urgência de reanálise). Empates por gene, mudança e variante_id
+100 = máxima urgência de reanálise). Empates por ``am_score`` (AlphaMissense)
+decrescente, com nulos por último; depois por gene, mudança e variante_id
 (ordem determinística).
 
 Tempo: ``tempo_total_ms`` mede a avaliação do lote + a ordenação de cada
@@ -33,9 +34,20 @@ ESCOPO_DESCRICAO = (
     "'Uncertain significance*' ou 'Conflicting*'"
 )
 ORDENACAO_DESCRICAO = (
-    "prioridade_reanalise decrescente; empates por gene, mudanca e "
-    "variante_id (ordem determinística)"
+    "prioridade_reanalise decrescente; empates por am_score decrescente "
+    "(nulos por último); depois gene, mudanca e variante_id "
+    "(ordem determinística)"
 )
+
+
+def _am_score(linha: dict) -> float | None:
+    """AlphaMissense da linha; None quando ausente ou não numérico."""
+    valor = linha.get("am_score")
+    try:
+        numero = float(valor)
+    except (TypeError, ValueError):
+        return None
+    return None if numero != numero else numero  # descarta NaN
 
 
 def eh_vus(linha: dict) -> bool:
@@ -88,6 +100,7 @@ def _item(linha: dict, classe: str, pontos, escore: float,
         "classe": classe,
         "pontos": pontos,
         "escore": escore,
+        "am_score": _am_score(linha),
         "prioridade_reanalise": prioridade,
         "mudou_com_abraom": mudou,
     }
@@ -131,6 +144,8 @@ def montar_fila(limite: int | None = None) -> dict:
     itens.sort(
         key=lambda item: (
             -item["prioridade_reanalise"],
+            item["am_score"] is None,
+            -(item["am_score"] or 0.0),
             item["gene"],
             item["mudanca"],
             item["variante_id"],
