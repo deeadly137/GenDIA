@@ -1,0 +1,45 @@
+import { h, $, fmtData, requireRole, exames, classeTag } from '../lib.js';
+import { blocoConduta, blocoResumo } from './componentes.js';
+import { reguaPontuacao } from './graficos.js';
+
+export function paginaClinica() {
+  const s = requireRole(['clinica']); if (!s) return;
+  const raiz = $('#cli-conteudo');
+
+  function render() {
+    raiz.textContent = '';
+    const laudos = exames.all().filter(e => e.status === 'concluido').sort((a, b) => (b.liberado || '').localeCompare(a.liberado || ''));
+    raiz.append(h('h1', {}, 'Laudos recebidos'),
+      h('p', {}, 'Laudos formais assinados por geneticistas, com o resumo para o médico que acompanha o paciente. A IA apoia a triagem e não substitui o laudo nem a avaliação médica.'));
+    if (!laudos.length) { raiz.append(h('p', { class: 'br-message info-vazio' }, 'Nenhum laudo liberado ainda.')); return; }
+    laudos.forEach(e => raiz.append(cartao(e)));
+  }
+
+  function cartao(e) {
+    const l = e.laudo;
+    const novo = h('span', { class: 'br-tag status info', hidden: e.lido });
+    const corpo = h('div', { id: 'corpo-' + e.id, class: 'content', hidden: true },
+      h('h3', { class: 'text-up-01' }, 'Resposta formal do geneticista'),
+      h('p', {}, h('strong', {}, 'Conclusão: '), l.conclusao),
+      h('p', {}, h('strong', {}, 'Avaliação e recomendação: '), l.recomendacao),
+      h('p', { class: 'text-down-01' }, `Assinado por ${l.geneticista} em ${fmtData(e.liberado)}.`),
+      e.analise && reguaPontuacao(e.analise),
+      blocoConduta(e.analise && e.analise.condutaSegura),
+      e.analise && blocoResumo(e.analise));
+    novo.append('Novo');
+    const cab = h('button', {
+      class: 'header', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'corpo-' + e.id,
+      onclick: ev => {
+        const b = ev.currentTarget;
+        const aberto = b.getAttribute('aria-expanded') === 'true';
+        b.setAttribute('aria-expanded', String(!aberto));
+        corpo.hidden = aberto;
+        if (!aberto) { exames.marcarLido(e.id); novo.hidden = true; }
+      }
+    }, h('span', { class: 'icon' }, h('i', { class: 'fas fa-chevron-down', 'aria-hidden': 'true' })),
+      h('span', { class: 'title' }, `${e.id} – ${e.gene} ${e.mudanca} `), classeTag(e.classe));
+    return h('section', { class: 'mb-3', 'aria-label': 'Laudo ' + e.id }, novo, h('div', { class: 'acordeao' }, h('div', { class: 'item' }, cab, corpo)));
+  }
+
+  render();
+}

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar – GenDIA</title>
+  <meta name="description" content="GenDIA: apoio à análise genética com IA. Triagem de variantes MODY com filtro populacional brasileiro (ABraOM).">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@govbr-ds/core@3.7.0/dist/core.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link rel="stylesheet" href="https://cdngovbr-ds.estaleiro.serpro.gov.br/design-system/fonts/rawline/css/rawline.css">
+  
+  <script type="module" crossorigin src="./assets/main-8OuQgguA.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/main-BkFEzXkp.css">
+</head>
+<body data-page="login">
+<main class="container-lg">
+  <div class="login-caixa">
+    <h1>Entrar no GenDIA</h1>
+    <p>Escolha o tipo de conta. Cada conta acessa somente a sua área e a tela inicial.</p>
+    <form id="form-login" novalidate>
+      <fieldset>
+        <legend>Tipo de conta</legend>
+        <label class="opcao-conta"><input type="radio" name="tipo" value="clinica" id="tipo-clinica"><strong>Clínica</strong><small>Recebe laudos formais e resumos em linguagem simples.</small></label>
+        <label class="opcao-conta"><input type="radio" name="tipo" value="laboratorio" id="tipo-laboratorio"><strong>Laboratório geneticista</strong><small>Revisa os resultados da IA e emite o laudo.</small></label>
+      </fieldset>
+      <div class="campo">
+        <label for="email">E-mail institucional</label>
+        <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="ajuda-email">
+        <small id="ajuda-email" class="text-down-01">Demonstração: não há senha nem verificação real.</small>
+      </div>
+      <p id="erro-login" class="erro" role="alert"></p>
+      <button class="br-button primary" type="submit">Entrar</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>
