@@ -1,5 +1,7 @@
-import './style.css';
+import './styles/variables.css';
+import './styles/style.css';
 import { h, $, announce, session, ACCOUNTS, applyPrefs, toggleContraste, exames } from './lib.js';
+import * as api from './api.js';
 import { paginaLogin } from './pages/login.js';
 import { paginaHome } from './pages/home.js';
 import { paginaGeneticista } from './pages/geneticista.js';
@@ -20,7 +22,7 @@ function barraAcessibilidade() {
   return h('div', { class: 'barra-a11y', role: 'group', 'aria-label': 'Ferramentas de acessibilidade' },
     h('button', {
       class: 'br-button circle small', type: 'button', id: 'btn-contraste', 'aria-pressed': String(!!p.contraste),
-      'aria-label': 'Alternar alto contraste (atalho Alt+3)', title: 'Alto contraste (Alt+3)',
+      'aria-label': 'Alternar alto contraste (atalho Alt+C)', title: 'Alto contraste (Alt+C)',
       onclick: e => e.currentTarget.setAttribute('aria-pressed', String(toggleContraste()))
     }, h('i', { class: 'fas fa-adjust', 'aria-hidden': 'true' })));
 }
@@ -37,18 +39,18 @@ function montarCasca(pagina) {
   main.id = 'conteudo';
   main.setAttribute('tabindex', '-1');
 
-  const skip = h('div', { class: 'br-skiplink' },
+  const skip = h('nav', { class: 'br-skiplink', 'aria-label': 'Atalhos de navegação' },
     h('a', { class: 'br-item', href: '#conteudo', accesskey: '1' }, 'Ir para o conteúdo ', h('span', { class: 'br-tag text ml-1' }, '1')),
-    h('a', { class: 'br-item', href: '#menu-principal', accesskey: '2' }, 'Ir para o menu ', h('span', { class: 'br-tag text ml-1' }, '2')),
+    s && h('a', { class: 'br-item', href: '#menu-principal', accesskey: '2' }, 'Ir para o menu ', h('span', { class: 'br-tag text ml-1' }, '2')),
     h('a', { class: 'br-item', href: '#rodape', accesskey: '4' }, 'Ir para o rodapé ', h('span', { class: 'br-tag text ml-1' }, '4')));
 
   const cabecalho = h('header', { class: 'cabecalho' },
     h('div', { class: 'container-lg cab-linha' },
-      h('a', { class: 'marca', href: s ? 'home.html' : 'index.html', 'aria-label': 'GenDIA – página inicial' }, logo(), h('span', {}, 'GenDIA')),
+      h('a', { class: 'marca', href: s ? 'home.html' : 'index.html', 'aria-label': 'GenDIA – página inicial' }, logo(), h('span', { class: 'nome-app' }, 'Gen', h('span', { class: 'dia-d' }, 'D'), h('span', { class: 'dia-i' }, 'I'), h('span', { class: 'dia-a' }, 'A'))),
       h('div', { class: 'cab-acoes' },
         barraAcessibilidade(),
         s && h('span', { class: 'conta-atual' }, h('i', { class: 'fas fa-user-circle', 'aria-hidden': 'true' }), ' ', ACCOUNTS[s.tipo].rotulo),
-        s && h('button', { class: 'br-button secondary small', type: 'button', onclick: () => { session.clear(); location.href = 'index.html'; } },
+        s && h('button', { class: 'br-button secondary small', type: 'button', onclick: async () => { await api.logout(s.tipo); session.clear(); location.href = 'index.html'; } },
           h('i', { class: 'fas fa-sign-out-alt mr-1', 'aria-hidden': 'true' }), 'Sair'))),
     s && h('nav', { class: 'menu-principal', id: 'menu-principal', 'aria-label': 'Menu principal' },
       h('ul', { class: 'container-lg' },
@@ -66,15 +68,16 @@ function montarCasca(pagina) {
         h('a', { href: 'https://vlibras.gov.br/', target: '_blank', rel: 'noopener' }, 'VLibras'))));
 
   const vivo = h('div', { id: 'aviso-vivo', class: 'sr-only', role: 'status', 'aria-live': 'polite' });
-  document.body.prepend(vivo, cabecalho, skip);
+  document.body.prepend(skip, vivo, cabecalho);
   document.body.append(rodape);
 }
 
 function vlibras() {
+  if (document.getElementById('vlibras-script')) return; // evita carregar o widget duas vezes
   document.body.append(h('div', { 'vw': '', class: 'enabled' },
     h('div', { 'vw-access-button': '', class: 'active' }),
     h('div', { 'vw-plugin-wrapper': '' }, h('div', { class: 'vw-plugin-top-wrapper' }))));
-  const sc = h('script', { src: 'https://vlibras.gov.br/app/vlibras-plugin.js' });
+  const sc = h('script', { id: 'vlibras-script', src: 'https://vlibras.gov.br/app/vlibras-plugin.js' });
   sc.onload = () => { try { new window.VLibras.Widget('https://vlibras.gov.br/app'); } catch (e) { /* offline */ } };
   document.body.append(sc);
 }
@@ -87,8 +90,12 @@ function iniciar() {
   vlibras();
   const pagina = PAGINAS[document.body.dataset.page];
   if (pagina) pagina();
+  // o servidor é quem manda: sem sessão válida (cookie), volta para o login
+  if (document.body.dataset.page !== 'login' && session.get()) {
+    api.sessao(session.get().tipo).catch(e => { if (e.status === 401) { session.clear(); location.replace('index.html?expirou=1'); } });
+  }
   document.addEventListener('keydown', ev => {
-    if (ev.altKey && ev.key === '3') { const b = $('#btn-contraste'); if (b) b.click(); }
+    if (ev.altKey && ev.key.toLowerCase() === 'c') { ev.preventDefault(); const b = $('#btn-contraste'); if (b) b.click(); }
   });
 }
 window.GenDIA = { resetDemo() { exames.reset(); location.reload(); }, announce };

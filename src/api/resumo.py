@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import os
+import re
 
 FONTE_GEMINI = "gemini"
 FONTE_TEXTO = "texto_pronto"
@@ -28,6 +29,37 @@ _CLASSE_TEXTO = {
 }
 
 
+# Nomes legíveis dos critérios: o texto para o médico não mostra códigos (BA1, PP3...).
+_NOME_CRITERIO = {
+    "BA1": "Muito comum na população",
+    "BA1_AbraOM": "Muito comum em brasileiros",
+    "BS1": "Mais frequente que o esperado na população",
+    "BS1_AbraOM": "Mais frequente que o esperado em brasileiros",
+    "PM2_Supporting": "Rara ou ausente nas populações",
+    "PP3_Moderate": "Previsão de dano à proteína",
+    "PP3_Supporting": "Previsão de dano à proteína",
+    "BP4_Moderate": "Previsão de pouco dano à proteína",
+    "PP3_BP4_indeterminado": "Previsão de proteína inconclusiva",
+    "PP3_BP4_nao_avaliado": "Previsão de proteína não avaliada",
+    "frequencia_intermediaria": "Frequência populacional intermediária",
+    "frequencia_nao_avaliada": "Frequência populacional não avaliada",
+}
+
+
+def _nome_fator(f: dict) -> str:
+    nome = str(f.get("nome", "?"))
+    return _NOME_CRITERIO.get(nome, nome.replace("_", " "))
+
+
+def _detalhe_fator(f: dict) -> str:
+    """Efeito sem o prefixo de pontos e sem '(fallback)'; evita ponto final duplicado."""
+    efeito = str(f.get("efeito", "?"))
+    if ": " in efeito:
+        efeito = efeito.split(": ", 1)[1]
+    efeito = efeito.replace(" (fallback)", "")
+    return re.sub(r"(\d)\.(\d)", r"\1,\2", efeito.rstrip(". "))
+
+
 def _gemini_ativo() -> bool:
     if os.environ.get("MODY_GEMINI_DESATIVADO", "").strip() in {"1", "true", "True"}:
         return False
@@ -37,12 +69,12 @@ def _gemini_ativo() -> bool:
 def _texto_pronto(gene: str, mudanca: str, escore: float, escala: str, classe: str,
                   fatores: list[dict], af_abraom) -> str:
     partes = [
-        f"Variante {gene} {mudanca}: escore de evidências {escore:.2f} ({escala}), "
-        f"classificada como {_CLASSE_TEXTO.get(classe, classe)}."
+        f"Variante {gene} {mudanca}: escore de evidências {f'{escore:.2f}'.replace('.', ',')} ({escala}). "
+        f"Sugestão do motor (regras ACMG + IA de proteína): {_CLASSE_TEXTO.get(classe, classe)}."
     ]
     if fatores:
         partes.append("Evidências consideradas: " + "; ".join(
-            f"{f.get('nome', '?')} — {f.get('efeito', '?')}" for f in fatores[:5]
+            f"{_nome_fator(f)} ({_detalhe_fator(f)})" for f in fatores[:5]
         ) + ".")
     if af_abraom:
         partes.append(
@@ -65,7 +97,7 @@ def _chamar_gemini(gene: str, mudanca: str, escore: float, escala: str, classe: 
         http_options={"timeout": timeout_ms},
     )
     lista_fatores = "\n".join(
-        f"- {f.get('nome', '?')}: {f.get('efeito', '?')}" for f in fatores
+        f"- {_nome_fator(f)}: {_detalhe_fator(f)}" for f in fatores
     ) or "- (sem fatores)"
     pedido = (
         "Você é um assistente educacional de triagem genética para diabetes MODY. "
@@ -73,7 +105,7 @@ def _chamar_gemini(gene: str, mudanca: str, escore: float, escala: str, classe: 
         "de saúde, o que os dados abaixo sugerem sobre a variante. Regras obrigatórias: "
         "nunca afirme um diagnóstico; nunca recomende iniciar, mudar, reduzir ou "
         "interromper qualquer medicação, inclusive insulina; deixe explícita a "
-        "incerteza quando a classe for VUS; não trate ausência de registro em um "
+        "incerteza quando a classe for VUS; chame a classe de \"sugestão do motor\" (nunca \"a IA classificou\"); não use siglas de critérios como BA1, BS1, PM2, PP3 ou BP4; não trate ausência de registro em um "
         "banco populacional como evidência de patogenicidade: isso é dado ausente.\n\n"
         f"Gene: {gene}\n"
         f"Mudança proteica: {mudanca}\n"
