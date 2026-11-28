@@ -25,18 +25,11 @@ class VarianteAmbiguaError(ValueError):
         self.ids = ids
 
 
-_UMA_LETRA = {
-    "A": "Ala", "R": "Arg", "N": "Asn", "D": "Asp", "C": "Cys", "E": "Glu",
-    "Q": "Gln", "G": "Gly", "H": "His", "I": "Ile", "L": "Leu", "K": "Lys",
-    "M": "Met", "F": "Phe", "P": "Pro", "S": "Ser", "T": "Thr", "W": "Trp",
-    "Y": "Tyr", "V": "Val", "*": "Ter", "X": "Ter",
-}
 _TRES_LETRAS = re.compile(r"([A-Za-z]{3})(\d+)([A-Za-z]{3})")
-_LETRA_UNICA = re.compile(r"([A-Za-z*])(\d+)([A-Za-z*])")
 
 
 def normalizar_mudanca(mudanca: str) -> str:
-    """Aceita 'p.Arg43His', 'Arg43His', 'p.arg43his' ou 'p.R43H' e devolve a forma indexada."""
+    """Aceita 'p.Arg43His', 'Arg43His' ou 'p.arg43his' e devolve a forma indexada."""
     m = "".join((mudanca or "").split())
     if m[:2].lower() == "p.":
         m = m[2:]
@@ -46,10 +39,6 @@ def normalizar_mudanca(mudanca: str) -> str:
     if tres:
         ref, pos, alt = tres.groups()
         return f"p.{ref.capitalize()}{pos}{alt.capitalize()}"
-    uma = _LETRA_UNICA.fullmatch(m)
-    if uma and uma.group(1).upper() in _UMA_LETRA and uma.group(3).upper() in _UMA_LETRA:
-        ref, pos, alt = uma.groups()
-        return f"p.{_UMA_LETRA[ref.upper()]}{pos}{_UMA_LETRA[alt.upper()]}"
     return "p." + m
 
 
