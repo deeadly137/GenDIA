@@ -19,6 +19,12 @@ async function pedir(caminho, opcoes) {
   } finally {
     clearTimeout(timer);
   }
+  if (resp.status === 401 && !/\/api\/(login|sessao)$/.test(caminho)) {
+    // sessão expirada ou ausente: volta para o login
+    sessionStorage.removeItem('gendia.session');
+    location.replace('index.html?expirou=1');
+    throw new ApiError(401, 'Sessão expirada.');
+  }
   if (!resp.ok) {
     let detail = '';
     try { const j = await resp.json(); detail = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail || ''); } catch (e) { /* sem corpo */ }
@@ -33,6 +39,7 @@ export function mensagemErro(err, contexto) {
   const limpo = (err.detail || '').replace(/\s*\([^)]*[\/\\][^)]*\)/g, '');
   const extra = limpo && err.status ? ` Detalhe: ${limpo}` : '';
   switch (err.status) {
+    case 403: return 'Sua conta não tem acesso a este recurso.';
     case 404: return contexto === 'fila'
       ? 'A fila de VUS ainda não está disponível nesta versão da API.'
       : `Não encontramos essa variante na base local. Confira o gene e a mudança e tente de novo.${extra}`;
@@ -111,3 +118,10 @@ export async function fila() {
     ms: num(r.tempo_total_ms) ?? (performance.now() - t0)
   };
 }
+
+/* ---------- conta e sessão (o servidor guarda a sessão em cookie HttpOnly) ---------- */
+export const login = (tipo, email, senha) => pedir('/api/login', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo, email, senha })
+});
+export const logout = () => pedir('/api/logout', { method: 'POST' }).catch(() => null);
+export const sessao = () => pedir('/api/sessao');

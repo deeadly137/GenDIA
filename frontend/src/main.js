@@ -1,5 +1,6 @@
 import './style.css';
 import { h, $, announce, session, ACCOUNTS, applyPrefs, toggleContraste, exames } from './lib.js';
+import * as api from './api.js';
 import { paginaLogin } from './pages/login.js';
 import { paginaHome } from './pages/home.js';
 import { paginaGeneticista } from './pages/geneticista.js';
@@ -44,11 +45,11 @@ function montarCasca(pagina) {
 
   const cabecalho = h('header', { class: 'cabecalho' },
     h('div', { class: 'container-lg cab-linha' },
-      h('a', { class: 'marca', href: s ? 'home.html' : 'index.html', 'aria-label': 'GenDIA – página inicial' }, logo(), h('span', {}, 'GenDIA')),
+      h('a', { class: 'marca', href: s ? 'home.html' : 'index.html', 'aria-label': 'GenDIA – página inicial' }, logo(), h('span', { class: 'nome-app' }, 'Gen', h('span', { class: 'dia-d' }, 'D'), h('span', { class: 'dia-i' }, 'I'), h('span', { class: 'dia-a' }, 'A'))),
       h('div', { class: 'cab-acoes' },
         barraAcessibilidade(),
         s && h('span', { class: 'conta-atual' }, h('i', { class: 'fas fa-user-circle', 'aria-hidden': 'true' }), ' ', ACCOUNTS[s.tipo].rotulo),
-        s && h('button', { class: 'br-button secondary small', type: 'button', onclick: () => { session.clear(); location.href = 'index.html'; } },
+        s && h('button', { class: 'br-button secondary small', type: 'button', onclick: async () => { await api.logout(); session.clear(); location.href = 'index.html'; } },
           h('i', { class: 'fas fa-sign-out-alt mr-1', 'aria-hidden': 'true' }), 'Sair'))),
     s && h('nav', { class: 'menu-principal', id: 'menu-principal', 'aria-label': 'Menu principal' },
       h('ul', { class: 'container-lg' },
@@ -87,6 +88,10 @@ function iniciar() {
   vlibras();
   const pagina = PAGINAS[document.body.dataset.page];
   if (pagina) pagina();
+  // o servidor é quem manda: sem sessão válida (cookie), volta para o login
+  if (document.body.dataset.page !== 'login' && session.get()) {
+    api.sessao().then(srv => { if (srv.tipo !== session.get()?.tipo) { session.clear(); location.replace('index.html'); } }).catch(e => { if (e.status === 401) { session.clear(); location.replace('index.html?expirou=1'); } });
+  }
   document.addEventListener('keydown', ev => {
     if (ev.altKey && ev.key === '3') { const b = $('#btn-contraste'); if (b) b.click(); }
   });

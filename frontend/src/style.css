@@ -249,3 +249,19 @@ html.alto-contraste .opcao-doenca { border-color: #ffe600; }
 html.alto-contraste .opcao-doenca.ativa { background: #333; }
 html.alto-contraste .opcao-doenca[aria-selected="true"] { background: #222; box-shadow: inset 6px 0 0 #ffe600; }
 html.alto-contraste .od-meta, html.alto-contraste .opcao-vazia { color: #fff; }
+
+/* login: nomes das contas com peso mais leve */
+.opcao-conta strong { font-weight: 500; }
+
+/* nome do app: "Gen" em verde e "DIA" em azul, amarelo e verde */
+.nome-app { color: var(--lima); }
+.nome-app .dia-d { color: var(--gb-azul); }
+.nome-app .dia-i { color: #ffe600; }
+.nome-app .dia-a { color: var(--lima); }
+
+/* senha com botão de mostrar/ocultar */
+.campo-senha { display: flex; gap: .5rem; align-items: stretch; }
+.campo-senha input { flex: 1; }
+.campo-senha .br-button { min-width: 44px; }
+.aviso-sessao { margin: 0 0 1rem; }
+html.alto-contraste .aviso-sessao { border-color: #ffe600; }
