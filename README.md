@@ -35,11 +35,13 @@ tratamento e o aconselhamento da família ficam em suspenso. Exemplo que
 implementamos: no diabetes genético (MODY), o paciente pode seguir com o
 tratamento errado (insulina quando um comprimido bastaria).
 
-**Dor.** Interpretar uma VUS à mão leva cerca de **30 minutos** (60 min para a
-primeira do gene)¹; o Brasil tem **376 médicos com título em Genética Médica**²;
-as VUS que chegam a ser reclassificadas levam em média **30,7 meses**³; e as
-bases de referência quase não têm brasileiros: até 2019, **78%** dos
-participantes de grandes estudos genéticos eram europeus⁴.
+**Dor.** Interpretar uma VUS à mão leva cerca de **30 minutos** (mediana; 60 min para a
+primeira do gene) [[R1]](#referências); o Brasil tem **376 médicos com título em
+Genética Médica** [[R2]](#referências); as VUS que chegam a ser reclassificadas
+levam em média **30,7 meses** até virarem benignas e 22,4 até virarem
+patogênicas [[R3]](#referências); e as bases de referência quase não têm
+brasileiros: até 2019, **78%** dos participantes de grandes estudos genéticos
+eram de ascendência europeia [[R4]](#referências).
 
 **Produto.** O **GenDIA** é uma ferramenta web para o geneticista do laboratório
 ou do serviço de referência em doenças raras. O método vale para qualquer
@@ -80,7 +82,7 @@ Duas IAs, dois papéis:
   comprimido e permitir o rastreio da família.
 - **Equidade:** o ABraOM faz a ferramenta enxergar a população brasileira. Na
   demo, **HNF1B p.Ala531Pro** é VUS sem o ABraOM e passa a *provavelmente
-  benigna* com ele (aparece em 4 de 2.342 alelos brasileiros).
+  benigna* com ele (aparece em 4 de 2.342 alelos brasileiros do ABraOM [[R6]](#referências)).
 
 ## 3. Inovação
 
@@ -90,7 +92,7 @@ Duas IAs, dois papéis:
   atual (HNF1B p.Ala531Pro e HNF1A p.Thr82Met).
 - **IA que não seria possível sem IA, e que continua auditável.** O
   AlphaMissense (aprendizado profundo sobre proteínas) vira evidência PP3/BP4
-  com os cortes calibrados pelo ClinGen (Bergquist et al., Genet Med 2025). A
+  com os cortes calibrados pelo ClinGen [[R5]](#referências). A
   IA generativa só escreve; a decisão vem de regras que o geneticista já usa.
 - **Conservadora por desenho.** O motor nunca confirma "patogênica" sozinho e só
   sugere benigna com pontos ≤ −2 ou BA1. A conduta segura é fixa e nunca mexe
@@ -108,12 +110,13 @@ Duas IAs, dois papéis:
 - **Quem usa:** geneticista ou analista do laboratório ou do Serviço de
   Referência em Doenças Raras (SRDR). **Quem recebe:** o médico do serviço de
   referência, por um resumo simples anexado ao laudo. No SUS, o laudo do exoma
-  vai do laboratório nacional para o SRDR (Nota Informativa 3/2026 do MS).
+  vai do laboratório nacional para o SRDR (Nota Informativa 3/2026 do MS [[R10]](#referências)).
 - **Fluxo:** laboratório entra → vê a fila priorizada → analisa a variante →
   revisa critérios e resumo → assina o laudo → a clínica recebe com a conduta
   segura.
-- **Caminho para crescer:** 2 laboratórios nacionais do exoma no SUS e 50
-  serviços habilitados em doenças raras em 17 UFs (2 na Paraíba). Próximos
+- **Caminho para crescer:** desde fevereiro de 2026 o SUS oferece o exoma
+  completo, com laboratório nacional e rede de serviços de referência em doenças
+  raras em expansão pelos estados [[R10]](#referências)[[R11]](#referências). Próximos
   passos: ligar outras doenças genéticas (basta incluir os genes e as frequências na base; o seletor de doenças da tela já lista as demais como "Em breve"),
   incluir variantes não missense, e saída em FHIR para integrar com e-SUS, PEC e
   RNDS. **Essas integrações não foram feitas.**
@@ -296,6 +299,25 @@ a lê.
 
 ---
 
-¹ Genome Med 2018, doi:10.1186/s13073-018-0607-5 · ² Demografia Médica no Brasil
-2025, p. 205 · ³ JAMA Netw Open 2023, doi:10.1001/jamanetworkopen.2023.39571 ·
-⁴ Sirugo et al., Cell 2019, doi:10.1016/j.cell.2019.02.048
+## Referências
+
+Todas verificadas (DOI resolvido ou página acessada em 28/11/2026).
+
+| # | Referência | Usada para |
+|---|---|---|
+| R1 | Kim YC, et al. *Prevalence of pathogenic/likely pathogenic variants in the 24 cancer genes of the ACMG Secondary Findings v2.0*. Genome Med 2018. [doi:10.1186/s13073-018-0607-5](https://doi.org/10.1186/s13073-018-0607-5) | tempo de interpretação de uma VUS (mediana de 30 min; 60 min para a primeira do gene). Medido em genes de câncer, **não de MODY** |
+| R2 | Scheffer M, et al. *Demografia Médica no Brasil 2025*. FMUSP/AMB, 2025. [amb.org.br/publicacoes-amb/demografia-2025](https://amb.org.br/publicacoes-amb/demografia-2025/) | 376 médicos com título em Genética Médica (p. 205 da edição; o número é replicado pela imprensa, confira na íntegra) |
+| R3 | Chen E, et al. *Rates and Classification of Variants of Uncertain Significance in Hereditary Disease Genetic Testing*. JAMA Netw Open 2023. [doi:10.1001/jamanetworkopen.2023.39571](https://doi.org/10.1001/jamanetworkopen.2023.39571) | 30,7 meses (benigna) e 22,4 meses (patogênica) até a reclassificação |
+| R4 | Sirugo G, Williams SM, Tishkoff SA. *The Missing Diversity in Human Genetic Studies*. Cell 2019. [doi:10.1016/j.cell.2019.02.048](https://doi.org/10.1016/j.cell.2019.02.048) | 78% de participantes de ascendência europeia |
+| R5 | Bergquist T, et al. *Calibration of additional computational tools expands ClinGen recommendation options for variant classification with PP3/BP4 criteria*. Genet Med 2025. [doi:10.1016/j.gim.2025.101402](https://doi.org/10.1016/j.gim.2025.101402) | cortes do AlphaMissense nos critérios PP3/BP4 |
+| R6 | Naslavsky MS, et al. *Whole-genome sequencing of 1,171 elderly admixed individuals from Brazil*. Nat Commun 2022. [doi:10.1038/s41467-022-28648-3](https://doi.org/10.1038/s41467-022-28648-3) · [ABraOM](https://abraom.ib.usp.br) | frequências na população brasileira |
+| R7 | Cheng J, et al. *Accurate proteome-wide missense variant effect prediction with AlphaMissense*. Science 2023. [doi:10.1126/science.adg7492](https://doi.org/10.1126/science.adg7492) · [predições (Zenodo)](https://doi.org/10.5281/zenodo.8208688) | escores de dano na proteína |
+| R8 | Chen S, et al. *A genomic mutational constraint map using variation in 76,156 human genomes*. Nature 2024 (gnomAD v4). [doi:10.1038/s41586-023-06045-0](https://doi.org/10.1038/s41586-023-06045-0) · [gnomAD](https://gnomad.broadinstitute.org) | frequências populacionais globais |
+| R9 | Richards S, et al. *Standards and guidelines for the interpretation of sequence variants (ACMG/AMP)*. Genet Med 2015. [doi:10.1038/gim.2015.30](https://doi.org/10.1038/gim.2015.30) · [ClinGen Monogenic Diabetes VCEP](https://clinicalgenome.org/affiliation/50016/) | critérios ACMG/AMP e limiares BA1/BS1 do MODY |
+| R10 | Ministério da Saúde. *Nota Informativa nº 3/2026 CGRAR/DAET/SAES/MS* (exoma no SUS). [gov.br](https://www.gov.br/saude/pt-br/composicao/saes/doencas-raras/exoma/nota-informativa-no-3-2026-cgrar-daet-saes-ms) | fluxo laboratório nacional → serviço de referência |
+| R11 | Agência Brasil, 26/02/2026. [*New tech cuts rare disease diagnosis time in Brazil's public hospitals*](https://agenciabrasil.ebc.com.br/en/saude/noticia/2026-02/new-tech-cuts-rare-disease-diagnosis-time-brazils-public-hospitals) | exoma no SUS e expansão da rede |
+| R12 | Landrum MJ, et al. *ClinVar: improving access to variant interpretations and supporting evidence*. Nucleic Acids Res 2018. [doi:10.1093/nar/gkx1153](https://doi.org/10.1093/nar/gkx1153) · [ClinVar](https://www.ncbi.nlm.nih.gov/clinvar/) | gabarito (só validação) |
+
+Os números **medidos por nós** (2 ms por variante, 66–88 ms para a fila, métricas
+do motor) não têm referência externa: vêm de `src/modelo/metricas.json` e de
+`GET /api/fila`, e podem ser reproduzidos pelo passo a passo.

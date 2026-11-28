@@ -29,7 +29,7 @@ genes de MODY, a fila inteira de 2.441 VUS é organizada em menos de 0,1 s.
 
 - **Problema (o dano):** pacientes com variante incerta ficam sem diagnóstico
   por meses ou anos. VUS que chegam a ser reclassificadas levam em média
-  30,7 meses (JAMA Netw Open 2023). No MODY, isso pode significar tratamento
+  30,7 meses até virarem benignas (JAMA Netw Open 2023). No MODY, isso pode significar tratamento
   com insulina quando um comprimido bastaria.
 - **Causa que atacamos:** a interpretação manual é lenta, há poucos
   geneticistas e as referências populacionais têm poucos brasileiros (78% dos
@@ -67,9 +67,10 @@ genes de MODY, a fila inteira de 2.441 VUS é organizada em menos de 0,1 s.
 - Encaixa no fluxo que já existe: o SRDR anexa o resumo ao laudo e à
   contrarreferência. **Não há integração com e-SUS, PEC ou RNDS**; uma saída em
   FHIR é proposta para o próximo passo.
-- Escala possível (confirmado em fontes oficiais): 2 laboratórios nacionais do
-  exoma no SUS e 50 serviços habilitados em doenças raras em 17 UFs, 2 deles na
-  Paraíba.
+- Escala possível: desde fevereiro de 2026 o SUS oferece o exoma completo, com
+  laboratório nacional e rede de serviços de referência em doenças raras em
+  expansão pelos estados (Nota Informativa 3/2026 do MS; Agência Brasil,
+  26/02/2026). Referências completas no README.
 
 ## O que funciona hoje (demo)
 
