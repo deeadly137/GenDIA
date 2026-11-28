@@ -413,7 +413,7 @@ npm run lint                  # ESLint + verificação de tokens (nenhuma cor li
 - `home.html`: tela inicial comum às duas contas.
 - Estilos em duas camadas: `frontend/src/styles/variables.css` (cores primitivas e tokens semânticos; o alto contraste só redefine tokens) e `style.css` (componentes, sem cores literais; mobile-first; inclui `@media print`).
 - Acessibilidade: skip links (Alt+1/2/4), alto contraste (Alt+C), zoom do navegador (Ctrl + / Ctrl -), VLibras em todas as telas e impressão do laudo na conta da clínica.
-- Os laudos entre laboratório e clínica ficam no navegador (demonstração); `GenDIA.resetDemo()` no console limpa tudo.
+- Os laudos enviados pelo laboratório ficam no servidor (`data/laudos.json`, fora do git) e só aparecem na conta da clínica de destino; os exames em análise ficam no navegador do laboratório (`GenDIA.resetDemo()` no console limpa esses).
 
 ### Login e senha
 
@@ -423,4 +423,4 @@ A API tem login por conta (clínica e laboratório geneticista), em `src/api/aut
 - `./run.sh` liga `GENDIA_AUTH=1`: `/api/analisar`, `/api/fila` e `/api/exemplos` exigem sessão do laboratório (a clínica recebe 403). Sem a variável (testes, desenvolvimento) esses endpoints ficam abertos.
 - **Contas de demonstração** (só para testar; troque antes de qualquer uso real): `laboratorio@gendia.demo` e `clinica@gendia.demo`, senha `gendia-demo-2026`.
 - Nova conta: `.venv/bin/python -m src.api.auth adicionar clinica nome@exemplo.gov.br` (pede a senha sem eco). Em produção use `GENDIA_CONTAS` (arquivo próprio) e `GENDIA_SEGREDO` (segredo fixo das sessões).
-- Limite atual: os laudos entre laboratório e clínica ainda ficam no navegador (localStorage), então o login protege o acesso ao app e à análise, não o armazenamento dos laudos.
+- Limite atual: os laudos ficam num arquivo JSON local (`data/laudos.json`), sem banco de dados nem criptografia em repouso, e o e-mail de destino só vale para clínicas cadastradas em `data/contas_demo.json`. Serve para a demonstração; para uso real é preciso um banco com controle de acesso.

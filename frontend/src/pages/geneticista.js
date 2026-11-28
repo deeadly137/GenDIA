@@ -1,4 +1,4 @@
-import { h, $, announce, requireRole, exames, classeTag, fmtEscore, fmtTempo, CLASSES } from '../lib.js';
+import { h, $, announce, requireRole, exames, normalizarEmail, classeTag, fmtEscore, fmtTempo, CLASSES } from '../lib.js';
 import * as api from '../api.js';
 import { blocoConduta, blocoResumo } from './componentes.js';
 import { reguaPontuacao, graficoFila } from './graficos.js';
@@ -273,8 +273,13 @@ export function paginaGeneticista() {
       h('div', { class: 'br-textarea mb-3' },
         h('label', { for: 'recomendacao' }, 'Recomendação ao médico que acompanha o paciente'),
         h('textarea', { id: 'recomendacao', name: 'recomendacao', rows: '3' })),
+      h('div', { class: 'campo' },
+        h('label', { for: 'clinica-email' }, 'E-mail da clínica que receberá o laudo'),
+        h('input', { id: 'clinica-email', name: 'clinicaEmail', type: 'email', autocomplete: 'off', list: 'clinicas-conhecidas', required: true }),
+        h('datalist', { id: 'clinicas-conhecidas' })),
       h('p', { class: 'erro', id: 'erro-laudo', role: 'alert' }),
       h('button', { class: 'br-button primary', type: 'submit' }, h('i', { class: 'fas fa-paper-plane mr-1', 'aria-hidden': 'true' }), 'Assinar e enviar à clínica'));
+    api.clinicas().then(lista => $('#clinicas-conhecidas', f).append(...lista.map(v => h('option', { value: v })))).catch(() => null);
     /* a conclusão pré-preenchida acompanha a decisão (e só muda enquanto o texto não foi editado à mão) */
     const textoAuto = () => {
       const d = f.elements.decisao.value;
@@ -286,21 +291,41 @@ export function paginaGeneticista() {
       $('#bloco-classe-final', f).hidden = f.elements.decisao.value !== 'discordo';
       if (f.elements.conclusao.value === ultimoAuto) { ultimoAuto = textoAuto(); f.elements.conclusao.value = ultimoAuto; }
     });
-    f.addEventListener('submit', ev => {
+    f.addEventListener('submit', async ev => {
       ev.preventDefault();
       const fd = new FormData(f);
       const e = $('#erro-laudo', f);
+      e.textContent = '';
       if (!fd.get('decisao')) { e.textContent = 'Selecione sua decisão sobre a sugestão da IA.'; return; }
       if (fd.get('decisao') === 'discordo' && !fd.get('classeFinal')) { e.textContent = 'Escolha a sua classificação para a variante.'; $('#classe-final', f).focus(); return; }
       if (!String(fd.get('conclusao')).trim() || !String(fd.get('recomendacao')).trim()) { e.textContent = 'Preencha a conclusão e a recomendação.'; return; }
-      analiseAtual.ex = exames.assinar(ex.id, {
+      const clinicaEmail = normalizarEmail(fd.get('clinicaEmail'));
+      if (!/^\S+@\S+\.\S+$/.test(clinicaEmail)) { e.textContent = 'Informe o e-mail da clínica que receberá o laudo, por exemplo nome@clinica.com.br.'; $('#clinica-email', f).focus(); return; }
+      const laudo = {
         decisao: fd.get('decisao'),
         classeFinal: fd.get('decisao') === 'concordo' ? ex.classe : fd.get('decisao') === 'inconclusivo' ? 'inconclusivo' : fd.get('classeFinal'),
         conclusao: String(fd.get('conclusao')).trim(), recomendacao: String(fd.get('recomendacao')).trim(),
         geneticista: `Geneticista responsável (${s.email})`
-      });
+      };
+      const botao = f.querySelector('button[type="submit"]');
+      botao.disabled = true;
+      try {
+        await api.enviarLaudo({
+          exame_id: ex.id, doenca: ex.doenca, gene: ex.gene, mudanca: ex.mudanca, classe_ia: ex.classe || '',
+          decisao: laudo.decisao, classe_final: laudo.classeFinal || '', conclusao: laudo.conclusao,
+          recomendacao: laudo.recomendacao, geneticista: laudo.geneticista, clinica_email: clinicaEmail, analise: ex.analise || null
+        });
+      } catch (erro) {
+        botao.disabled = false;
+        e.textContent = erro.status === 404 ? 'Nenhuma clínica cadastrada com esse e-mail. Confira o endereço.'
+          : erro.status === 0 ? 'Não foi possível falar com o servidor. Tente de novo.'
+          : 'Não foi possível enviar o laudo agora. Tente de novo.';
+        if (erro.status === 404) $('#clinica-email', f).focus();
+        return;
+      }
+      analiseAtual.ex = exames.assinar(ex.id, laudo, clinicaEmail);
       renderResultado();
-      announce(`Laudo do exame ${ex.id} enviado à clínica.`);
+      announce(`Laudo do exame ${ex.id} enviado à clínica ${clinicaEmail}.`);
     });
     return f;
   }
@@ -308,7 +333,7 @@ export function paginaGeneticista() {
   function laudoEnviado(ex) {
     return h('div', { class: 'br-message success mt-3', role: 'status' },
       h('div', { class: 'icon' }, h('i', { class: 'fas fa-check-circle fa-lg', 'aria-hidden': 'true' })),
-      h('div', { class: 'content' }, h('strong', {}, `Laudo ${ex.id} enviado à clínica. `), ex.laudo.conclusao));
+      h('div', { class: 'content' }, h('strong', {}, `Laudo ${ex.id} enviado à clínica${ex.clinicaEmail ? ' ' + ex.clinicaEmail : ''}. `), ex.laudo.conclusao));
   }
 
   function carregarExemplos() {

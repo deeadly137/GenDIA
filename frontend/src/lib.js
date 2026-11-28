@@ -78,6 +78,7 @@ export function requireRole(roles) {
 
 /* ---------- exames: criados a partir de análises reais da API, guardados no navegador ---------- */
 const KEY_EXAMES = 'gendia.exames';
+export const normalizarEmail = e => String(e || '').trim().toLowerCase();
 export const exames = {
   all() { return store.get('localStorage', KEY_EXAMES, []); },
   save(list) { store.set('localStorage', KEY_EXAMES, list); },
@@ -95,11 +96,12 @@ export const exames = {
     this.save(list);
     return ex;
   },
-  assinar(id, laudo) {
+  assinar(id, laudo, clinicaEmail) {
     const list = this.all();
     const ex = list.find(e => e.id === id);
     if (!ex) return null;
     ex.status = 'concluido'; ex.liberado = hoje(); ex.lido = false; ex.laudo = laudo;
+    ex.clinicaEmail = normalizarEmail(clinicaEmail);
     ex.classeFinal = laudo.classeFinal;
     this.save(list);
     return ex;

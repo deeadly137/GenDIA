@@ -1,8 +1,9 @@
 import { doencaPorId } from '../doencas.js';
+import * as api from '../api.js';
 import { h, $, fmtData, requireRole, exames, ACCOUNTS, classeTag, classeDecidida, statusTag } from '../lib.js';
 
-function cartao(icone, titulo, valor, desc, href, rotuloLink) {
-  return h('div', { class: 'col-md-4 mb-3' },
+function cartao(icone, titulo, valor, desc, href, rotuloLink, larga) {
+  return h('div', { class: (larga ? 'col-12' : 'col-md-4') + ' mb-3' },
     h('div', { class: 'br-card h-100' },
       h('div', { class: 'card-header' }, h('h2', { class: 'text-up-02 m-0' }, h('i', { class: `fas ${icone} mr-2`, 'aria-hidden': 'true' }), titulo)),
       h('div', { class: 'card-content' }, h('p', { class: 'numero-grande', 'aria-label': `${valor} ${titulo}` }, String(valor)), h('p', {}, desc)),
@@ -38,31 +39,35 @@ export function paginaHome() {
   const raiz = $('#home-conteudo');
   const clinica = s.tipo === 'clinica';
   const destino = ACCOUNTS[s.tipo].pagina;
-  // "Laudos não lidos" (clínica) e "Aguardando sua decisão" (laboratório)
-  const rotuloNovos = clinica ? 'Laudos não lidos' : 'Aguardando sua decisão';
+  // laboratório: tudo que aguarda decisão está em "Exames ativos para decisão" (exames do navegador);
+  // clínica: só os laudos enviados ao e-mail da conta, vindos do servidor
+  let laudosClinica = [];
 
   function desenhar() {
-    const todos = exames.all();
-    const ativos = todos.filter(e => e.status !== 'concluido');
+    const todos = clinica ? laudosClinica : exames.all();
+    const ativos = clinica ? [] : todos.filter(e => e.status !== 'concluido');
     const concluidos = todos.filter(e => e.status === 'concluido');
-    const novos = clinica ? concluidos.filter(e => !e.lido) : ativos;
+    const naoLidos = concluidos.filter(e => !e.lido);
     raiz.replaceChildren(
       h('h1', {}, 'Início'),
-      h('p', { class: 'text-up-01' }, clinica
-        ? 'Acompanhe as variantes enviadas e receba os laudos formais com o resumo para o médico que acompanha o paciente.'
-        : 'Analise variantes de doenças genéticas raras com o filtro populacional brasileiro (ABraOM) e emita o laudo para a clínica.'),
       h('div', { class: 'row mt-4' },
-        cartao('fa-vial', 'Exames ativos', ativos.length, clinica ? 'Em análise no laboratório.' : 'Analisados, aguardando o seu laudo.'),
-        cartao('fa-check-double', 'Exames concluídos', concluidos.length, 'Com laudo formal enviado.'),
-        cartao('fa-bell', rotuloNovos, novos.length,
-          clinica ? 'Laudos que você ainda não abriu.' : 'Análises que aguardam a sua decisão.', destino, clinica ? 'Abrir laudos' : 'Abrir análises')),
-      tabela('Exames ativos', ativos, clinica ? 'Nenhum exame em análise no momento.' : 'Nenhuma análise pendente. Analise uma variante para começar.', clinica),
-      tabela('Exames concluídos', concluidos, 'Nenhum laudo enviado ainda.', clinica),
-      tabela(rotuloNovos, novos, clinica ? 'Nenhum laudo não lido.' : 'Nada aguardando a sua decisão.', clinica),
+        !clinica && cartao('fa-vial', 'Exames ativos para decisão', ativos.length, 'Analisados, aguardando a sua decisão e o seu laudo.', destino, 'Abrir análises', true),
+        cartao('fa-check-double', clinica ? 'Laudos recebidos' : 'Exames concluídos', concluidos.length, clinica ? 'Laudos formais enviados à sua clínica.' : 'Com laudo formal enviado.', null, null, true),
+        clinica && cartao('fa-bell', 'Laudos não lidos', naoLidos.length, 'Laudos que você ainda não abriu.', destino, 'Abrir laudos', true)),
+      clinica ? '' : tabela('Exames ativos para decisão', ativos, 'Nenhuma análise pendente. Analise uma variante para começar.', clinica),
+      tabela(clinica ? 'Laudos recebidos' : 'Exames concluídos', concluidos, clinica ? 'Nenhum laudo recebido ainda.' : 'Nenhum laudo enviado ainda.', clinica),
+      clinica ? tabela('Laudos não lidos', naoLidos, 'Nenhum laudo não lido.', clinica) : '',
       h('a', { class: 'br-button primary mt-2', href: destino }, clinica ? 'Abrir laudos recebidos' : 'Analisar uma variante'));
   }
 
   desenhar();
-  // atualiza sozinha quando outra aba (o laboratório) enviar um laudo
-  window.addEventListener('storage', ev => { if (ev.key === 'gendia.exames' || ev.key === null) desenhar(); });
+  if (clinica) {
+    const carregar = () => api.laudos().then(l => { laudosClinica = l; desenhar(); }).catch(() => null);
+    carregar();
+    setInterval(() => { if (!document.hidden) carregar(); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) carregar(); });
+  } else {
+    // atualiza sozinha quando outra aba do laboratório mudar os exames
+    window.addEventListener('storage', ev => { if (ev.key === 'gendia.exames' || ev.key === null) desenhar(); });
+  }
 }

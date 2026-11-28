@@ -1,5 +1,6 @@
 import { doencaPorId } from '../doencas.js';
-import { h, $, fmtData, requireRole, exames, classeTag, classeDecidida } from '../lib.js';
+import { h, $, fmtData, requireRole, classeTag, classeDecidida } from '../lib.js';
+import * as api from '../api.js';
 import { blocoConduta, blocoResumo } from './componentes.js';
 import { reguaPontuacao } from './graficos.js';
 
@@ -7,13 +8,26 @@ export function paginaClinica() {
   const s = requireRole(['clinica']); if (!s) return;
   const raiz = $('#cli-conteudo');
 
+  let lista = [];
+  const abertos = new Set(); // laudos abertos continuam abertos quando a lista é atualizada
+
   function render() {
     raiz.textContent = '';
-    const laudos = exames.all().filter(e => e.status === 'concluido').sort((a, b) => (b.liberado || '').localeCompare(a.liberado || ''));
     raiz.append(h('h1', {}, 'Laudos recebidos'),
       h('p', {}, 'Laudos formais assinados por geneticistas, com o resumo para o médico que acompanha o paciente. A IA apoia a triagem e não substitui o laudo nem a avaliação médica.'));
-    if (!laudos.length) { raiz.append(h('p', { class: 'br-message info-vazio' }, 'Nenhum laudo liberado ainda.')); return; }
-    laudos.forEach(e => raiz.append(cartao(e)));
+    if (!lista.length) { raiz.append(h('p', { class: 'br-message info-vazio' }, 'Nenhum laudo liberado ainda.')); return; }
+    lista.forEach(e => raiz.append(cartao(e)));
+  }
+
+  async function carregar(silencioso) {
+    try {
+      const novo = await api.laudos();
+      const mudou = JSON.stringify(novo.map(e => [e.laudoId, e.lido])) !== JSON.stringify(lista.map(e => [e.laudoId, e.lido]));
+      lista = novo;
+      if (mudou || !silencioso) render();
+    } catch (e) {
+      if (!silencioso) raiz.append(h('p', { class: 'erro', role: 'alert' }, 'Não foi possível carregar os laudos agora. Tente de novo em instantes.'));
+    }
   }
 
   /* o que a clínica vê no cabeçalho: a decisão do geneticista, nunca a classe sugerida pela IA */
@@ -33,7 +47,7 @@ export function paginaClinica() {
   function cartao(e) {
     const l = e.laudo;
     const novo = h('span', { class: 'br-tag status info', hidden: e.lido });
-    const corpo = h('div', { id: 'corpo-' + e.id, class: 'content', hidden: true },
+    const corpo = h('div', { id: 'corpo-' + e.laudoId, class: 'content', hidden: !abertos.has(e.laudoId) },
       h('h2', { class: 'text-up-01' }, 'Resposta formal do geneticista'),
       h('p', { class: 'decisao-geneticista' }, h('strong', {}, 'Decisão do geneticista: '), decisaoTag(e)),
       h('p', {}, h('strong', {}, 'Conclusão: '), l.conclusao),
@@ -47,13 +61,14 @@ export function paginaClinica() {
         h('i', { class: 'fas fa-print mr-1', 'aria-hidden': 'true' }), 'Imprimir laudo'));
     novo.append('Novo');
     const cab = h('button', {
-      class: 'header', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'corpo-' + e.id,
+      class: 'header', type: 'button', 'aria-expanded': String(abertos.has(e.laudoId)), 'aria-controls': 'corpo-' + e.laudoId,
       onclick: ev => {
         const b = ev.currentTarget;
         const aberto = b.getAttribute('aria-expanded') === 'true';
         b.setAttribute('aria-expanded', String(!aberto));
         corpo.hidden = aberto;
-        if (!aberto) { exames.marcarLido(e.id); novo.hidden = true; }
+        aberto ? abertos.delete(e.laudoId) : abertos.add(e.laudoId);
+        if (!aberto && !e.lido) { e.lido = true; novo.hidden = true; api.marcarLaudoLido(e.laudoId).catch(() => { e.lido = false; }); }
       }
     }, h('span', { class: 'icon' }, h('i', { class: 'fas fa-chevron-down', 'aria-hidden': 'true' })),
       h('span', { class: 'title' }, `${e.id} – ${doencaPorId(e.doenca).nome}: ${e.gene} ${e.mudanca} `), decisaoTag(e));
@@ -61,6 +76,8 @@ export function paginaClinica() {
     return secao;
   }
 
-  render();
-  window.addEventListener('storage', ev => { if (ev.key === 'gendia.exames' || ev.key === null) render(); });
+  carregar(false);
+  // sem WebSocket: confere novos laudos a cada 15 s e quando a aba volta a ficar visível
+  setInterval(() => { if (!document.hidden) carregar(true); }, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) carregar(true); });
 }

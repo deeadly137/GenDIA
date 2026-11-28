@@ -5,14 +5,21 @@
 :root {
   /* ---------- primitivas ---------- */
   --azul-50: #e6f1fb;
+  --azul-200: #8cc3f0;
   --azul-500: #1769b5;
   --azul-700: #0e4a82;
   --azul-900: #0a2f55;
   --lima-50: #eef9b8;
+  --lima-300: #d5f36b;
+  --lima-600: #6a9500;
   --lima-400: #b6e000;
   --lima-800: #5c7300;
   --lima-950: #1b2600;
   --amarelo-400: #ffe600;
+  --creme-50: #fffbe6;
+  --creme-100: #fff3a3;
+  --petroleo-800: #12302f;
+  --petroleo-950: #062a2a;
   --ambar-25: #fffbe8;
   --ambar-50: #fff6d6;
   --ambar-400: #ffbf00;
@@ -40,16 +47,17 @@
   --fonte-texto: "Rawline", "Raleway", Arial, sans-serif;
 
   /* ---------- semânticas: superfícies e texto ---------- */
-  --cor-fundo: var(--cinza-50);
+  --cor-fundo: var(--creme-50);
   --cor-superficie: var(--cinza-0);
-  --cor-texto: var(--cinza-800);
+  --cor-texto: var(--petroleo-800);
   --cor-texto-suave: var(--cinza-600);
-  --cor-texto-forte: var(--cinza-900);
+  --cor-texto-forte: var(--petroleo-950);
   --cor-borda: var(--cinza-300);
   --cor-borda-forte: var(--cinza-500);
   --cor-linha: var(--cinza-200);
   --cor-hover: var(--cinza-100);
   --cor-sombra: rgba(0, 0, 0, 0.2);
+  --cor-sombra-suave: rgba(6, 42, 42, 0.12);
 
   /* marca e ações */
   --cor-primaria: var(--azul-500);
@@ -68,12 +76,12 @@
   --cor-foco-anel: var(--azul-900);
 
   /* cabeçalho, menu, rodapé */
-  --cor-cabecalho-fundo: var(--cinza-0);
-  --cor-menu-fundo: var(--azul-900);
+  --cor-cabecalho-fundo: var(--creme-50);
+  --cor-menu-fundo: var(--petroleo-950);
   --cor-menu-texto: var(--cinza-0);
   --cor-menu-hover: rgba(255, 255, 255, 0.12);
   --cor-menu-ativo: rgba(182, 224, 0, 0.18);
-  --cor-rodape-fundo: var(--azul-900);
+  --cor-rodape-fundo: var(--petroleo-950);
   --cor-rodape-texto: var(--cinza-0);
   --cor-rodape-link: var(--cinza-0);
   --cor-rodape-aviso: rgba(255, 255, 255, 0.08);
@@ -101,11 +109,19 @@
 
   /* logo e nome do app */
   --cor-logo-laco: var(--azul-500);
-  --cor-logo-genes: var(--lima-400);
+  --cor-logo-genes: var(--lima-600);
   --cor-logo-gen: var(--lima-400);
   --cor-logo-d: var(--azul-500);
   --cor-logo-i: var(--amarelo-400);
   --cor-logo-a: var(--lima-400);
+
+  /* decoração (formas orgânicas das referências visuais; sempre aria-hidden, nunca carregam informação) */
+  --cor-hero-fundo: var(--creme-100);
+  --cor-decor-laco: var(--azul-200);
+  --cor-decor-azul: var(--azul-500);
+  --cor-decor-mancha: var(--amarelo-400);
+  --cor-eyebrow: var(--azul-700);
+  --cor-eyebrow-fundo: var(--azul-50);
 
   /* gráficos (SVG) */
   --cor-grafico-fundo: var(--cinza-0);
@@ -135,6 +151,7 @@
   --cor-linha: var(--amarelo-400);
   --cor-hover: var(--cinza-900);
   --cor-sombra: rgba(255, 230, 0, 0.35);
+  --cor-sombra-suave: transparent;
 
   --cor-primaria: var(--amarelo-400);
   --cor-primaria-escura: var(--preto);
@@ -178,6 +195,13 @@
   --cor-perigo-fundo: var(--preto);
   --cor-perigo-texto: var(--cinza-0);
 
+  --cor-hero-fundo: var(--preto);
+  --cor-decor-laco: transparent;
+  --cor-decor-azul: transparent;
+  --cor-decor-mancha: transparent;
+  --cor-eyebrow: var(--amarelo-400);
+  --cor-eyebrow-fundo: var(--preto);
+
   --cor-logo-laco: var(--amarelo-400);
   --cor-logo-genes: var(--amarelo-400);
   --cor-logo-gen: var(--amarelo-400);
@@ -216,5 +240,7 @@
     --cor-regua-fundo: var(--cinza-100); --cor-regua-borda: var(--preto);
     --cor-marca-sem-fundo: var(--cinza-0); --cor-marca-sem-borda: var(--preto);
     --cor-marca-com-fundo: var(--preto); --cor-marca-com-borda: var(--cinza-0);
+    --cor-hero-fundo: var(--cinza-0); --cor-decor-laco: transparent; --cor-decor-azul: transparent; --cor-decor-mancha: transparent;
+    --cor-eyebrow: var(--preto); --cor-eyebrow-fundo: var(--cinza-0);
   }
 }
