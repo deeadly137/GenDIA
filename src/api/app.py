@@ -41,6 +41,11 @@ CAMINHOS_METRICAS = [
     os.path.join(RAIZ, "metricas.json"),
 ]
 
+
+def _relativo(caminho: str) -> str:
+    """Caminho relativo à raiz do repositório, sem expor pastas da máquina."""
+    return os.path.relpath(caminho, RAIZ).replace(os.sep, "/")
+
 # Exemplos internos de emergência: variantes REAIS conferidas em data/features_mody.tsv.
 EXEMPLOS_FALLBACK = [
     {
@@ -286,17 +291,17 @@ def metricas() -> dict:
             try:
                 with open(caminho, encoding="utf-8") as fh:
                     dados = json.load(fh)
-                return {"disponivel": True, "fonte": caminho, "metricas": dados}
+                return {"disponivel": True, "fonte": _relativo(caminho), "metricas": dados}
             except (OSError, json.JSONDecodeError) as exc:
                 return {
                     "disponivel": False,
-                    "mensagem": f"Arquivo de métricas '{caminho}' existe mas está ilegível: {exc!r}.",
+                    "mensagem": f"Arquivo de métricas '{_relativo(caminho)}' existe mas está ilegível: {exc!r}.",
                 }
     return {
         "disponivel": False,
         "mensagem": (
             "Métricas do modelo ainda não disponíveis: nenhum arquivo metricas.json "
-            "encontrado (procurado em " + ", ".join(CAMINHOS_METRICAS) + ")."
+            "encontrado (procurado em " + ", ".join(_relativo(c) for c in CAMINHOS_METRICAS) + ")."
         ),
     }
 

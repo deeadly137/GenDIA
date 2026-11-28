@@ -273,6 +273,7 @@ def test_metricas_nunca_inventa_valores():
         assert "metricas" not in corpo
     else:
         assert corpo["metricas"]  # só presente quando há arquivo real
+        assert not os.path.isabs(corpo["fonte"])  # não expõe pastas da máquina
 
 
 # ---------------------------- fila de VUS ----------------------------------

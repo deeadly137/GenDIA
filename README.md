@@ -32,19 +32,30 @@ dos participantes de grandes estudos genéticos eram europeus⁴.
 - Um **motor de evidências** em regras aplica os critérios ACMG/AMP que o
   geneticista já usa: PP3/BP4 com os cortes calibrados pelo ClinGen para o
   AlphaMissense (Bergquist et al., Genet Med 2025) e frequência populacional
-  com gnomAD e **ABraOM** (população brasileira). *(Em integração; ver
-  "Estado atual".)*
+  com gnomAD e **ABraOM** (população brasileira), em `src/modelo/`.
 - **Gemini** escreve o resumo em linguagem clara, com texto pronto se a API falhar.
 - **A ferramenta sugere; o geneticista decide.** Sozinha, ela nunca confirma
   "patogênica".
 
-**Validação do protótipo do motor** (sem treino, nas 993 variantes já
-classificadas no ClinVar, sem consultar o ClinVar): 94,2% de concordância de
-direção. No modo conservador, 0,4% das patogênicas são chamadas de benignas.
-Processa **2.050 VUS em 1,1 s** (0,54 ms por variante, CPU). Números do
-protótipo; os valores finais saem em `GET /api/metricas`.
+**Validação do motor** (sem treino; o ClinVar serve só de gabarito e não entra
+na avaliação), valores de `src/modelo/metricas.json`, também em `GET /api/metricas`:
 
-**Tempo — estimativa:** 2.050 VUS × ~30 min ≈ 1.000 horas de trabalho manual. A
+| Conjunto | Variantes | Concordância de direção | Sensibilidade (tende a patogênica) | Especificidade (benigna) | Mantidas como VUS | Erros graves (patogênica → benigna) |
+|---|---|---|---|---|---|---|
+| Todas as rotuladas | 976 (901 P/LP, 75 B/LB) | 92,6% | 47,2% | 65,3% | 94,3% | 7 (0,8%) |
+| Avaliadas a partir de 2025 | 373 | 93,0% | 45,8% | 81,1% | 90,9% | 4 (1,2%) |
+
+Modo conservador: o motor nunca confirma "patogênica" sozinho e só sugere
+benigna com pontos ≤ −2 ou BA1. O ABraOM muda a classe de 2 variantes
+(HNF1B p.Ala531Pro e HNF1A p.Thr82Met). Métricas reproduzidas de forma idêntica
+com a base atual (com AC/AN), em 28/11/2026.
+
+**Tempo medido** (notebook Intel i7-1255U, CPU, Python 3.13; varia por máquina):
+uma variante em `POST /api/analisar` leva cerca de **2 ms** de ida e volta; a
+fila inteira de **2.441 VUS** em `GET /api/fila` leva **66–88 ms**
+(cerca de 0,03 ms por variante).
+
+**Tempo — estimativa:** 2.441 VUS × ~30 min ≈ 1.200 horas de trabalho manual. A
 ferramenta organiza a fila em segundos e destaca as prioritárias para revisão
 humana. O tempo por VUS vem de genes de câncer, não de MODY.
 
@@ -138,27 +149,27 @@ ou `metricas.json` na raiz, nessa ordem). Sem arquivo, responde
 Fila de VUS/conflitantes ordenada por `prioridade_reanalise`. Parâmetro
 opcional `limite` (inteiro >= 1); sem ele, devolve a fila inteira.
 
-Resposta real com fallback, em uma execução local (o tempo varia por máquina):
+Resposta real com o motor, em uma execução local (o tempo varia por máquina):
 
 ```json
 {
-  "fonte_modelo": "fallback_interno",
+  "fonte_modelo": "src.modelo.motor",
   "escopo": "VUS/conflitantes sem rótulo: rotulo vazio e classe ClinVar 'Uncertain significance*' ou 'Conflicting*'",
   "n_variantes": 2441,
   "itens_retornados": 1,
-  "ordenacao": "prioridade_reanalise decrescente; empates por gene, mudanca e variante_id",
-  "tempo_total_ms": 36.761,
-  "tempo_medio_por_variante_ms": 0.01506,
+  "ordenacao": "prioridade_reanalise decrescente; empates por gene, mudanca e variante_id (ordem determinística)",
+  "tempo_total_ms": 69.914,
+  "tempo_medio_por_variante_ms": 0.028642,
   "fila": [
     {
       "posicao": 1,
-      "variante_id": "11-17395664-C-A",
+      "variante_id": "11-17404614-G-T",
       "gene": "ABCC8",
-      "mudanca": "p.Arg1418Leu",
+      "mudanca": "p.Ala1152Asp",
       "classe": "vus_mantida",
-      "pontos": 3,
-      "escore": 0.65,
-      "prioridade_reanalise": 80,
+      "pontos": 5,
+      "escore": 0.75,
+      "prioridade_reanalise": 100,
       "mudou_com_abraom": false
     }
   ]
@@ -192,13 +203,13 @@ src/dados/          -> pipeline, validação e enriquecimento AC/AN (Gustavo)
 exemplos/           -> casos.json (a API só lê)
 frontend/           -> código da interface (Laura); o Vite gera o build em web/dist
 web/dist/           -> build versionado; a API o serve sem exigir Node nos jurados
-tests/test_api.py   -> 22 testes automáticos da API (sem chave do Gemini)
+tests/              -> 51 testes automáticos: API, dados e motor (sem chave do Gemini)
 data/features_mody.tsv -> fonte original com 3.829 linhas
 data/features.parquet  -> 3.469 missense válidas, com AC/AN e sem imputação
-data/quarentena.tsv    -> 359 não missense + 1 ID inválido, com motivo
+data/quarentena.tsv    -> 340 não missense + 19 p.Met1 + 1 ID inválido, com motivo
 ```
 
-**Fallback do modelo:** enquanto `src/modelo/prever.py` não existir, a API usa
+**Fallback do modelo:** se `src/modelo/` não estiver disponível, a API usa
 a heurística interna `src/api/modelo_fallback.py` (AlphaMissense como base,
 penalidade por frequência gnomAD total/latina e ABraOM). Ela **não é modelo
 treinado** e fica identificada no cabeçalço `X-Mody-Modelo: fallback_interno`.
@@ -225,31 +236,25 @@ apoio, não laudo.
 
 Features: `data/features.parquet` (GRCh38, 3.469 variantes missense válidas dos
 7 genes: 901 patogênicas/prováveis, 75 benignas/prováveis e 2.493 sem rótulo).
-A fonte original tem 3.829 linhas; 359 não missense e um ID inválido ficam em
-`data/quarentena.tsv`. Pares gene/mudança duplicados exigem `variante_id` na API.
+A fonte original tem 3.829 linhas; 340 não missense, 19 perdas do códon
+inicial (`p.Met1`) e um ID inválido ficam em `data/quarentena.tsv`. Pares gene/mudança duplicados exigem `variante_id` na API.
 ABraOM: uso acadêmico não comercial; citar **Naslavsky et al. 2022**. Não colocar
 arquivos brutos em repositório público.
 
 ## Estado atual / pendências
 
-- [x] FastAPI na porta 8000 com os 4 endpoints e contratos fixos.
-- [x] Fallback interno identificado + integração pronta para `src/modelo/prever.py`.
-- [x] 44 testes automáticos de API e dados (`./run.sh teste`).
+- [x] FastAPI na porta 8000: `/api/analisar`, `/api/exemplos`, `/api/metricas` e `/api/fila`.
+- [x] Motor de evidências sem treino em `src/modelo/` (ACMG + AlphaMissense + gnomAD/ABraOM),
+  com métricas em `GET /api/metricas`; fallback interno identificado se ele faltar.
 - [x] Dados com `ac_gnomad`, `an_gnomad`, `ac_abraom` e `an_abraom`;
-  19 variantes `p.Met1` documentadas na quarentena.
-- [x] `GET /api/fila` — VUS/conflitantes ordenadas por prioridade, tempo medido
-  e migração automática para `src.modelo.motor.avaliar_lote`.
-- [ ] `src/modelo/prever.py` (Alane) — ao entrar, `X-Mody-Modelo` e
-  `fonte_modelo` da fila passam a indicar `src.modelo.prever` e as métricas
-  reais podem ser publicadas em `GET /api/metricas`.
-- [x] `exemplos/casos.json` — 8 casos reais VUS/conflitantes com ABraOM, analisáveis pela API.
-- [ ] `web/dist` (Laura) — servido automaticamente quando a pasta existir.
-  A API serve o primeiro que existir: `web/dist` (documentado, prioridade) ou
-  `frontend/dist` (convenção Vite da interface em `frontend/`), sem duplicar
-  arquivos; a rota `/` entrega o `index.html` do SPA quando houver build e o
-  JSON de status quando não houver.
-- [ ] Motor de evidências sem treino (ACMG + AlphaMissense + gnomAD/ABraOM) em
-  `src/modelo/` — a fila já usa o motor atual (fallback) e migra sozinha.
+  19 variantes `p.Met1` na quarentena. Bases brutas fora do repositório.
+- [x] `GET /api/fila` — 2.441 VUS/conflitantes ordenadas por prioridade, com tempo medido.
+- [x] Interface GenDIA em `frontend/`, build versionado em `web/dist` e servido pela API.
+- [x] 51 testes automáticos (`./run.sh teste`): 50 passam e 1 é pulado sem as bases brutas opcionais.
+- [x] `exemplos/casos.json` — 8 casos reais VUS/conflitantes com ABraOM.
+- [ ] Lista final de ferramentas de IA (João).
+- [ ] Outras doenças além de MODY: a API analisa só os 7 genes de MODY.
+- [ ] Integração com prontuário/e-SUS/RNDS: etapa futura, fora do MVP.
 
 ## Ferramentas de IA usadas no desenvolvimento
 
