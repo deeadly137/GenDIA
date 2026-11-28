@@ -260,17 +260,29 @@ variantes). *Lista final a confirmar pela equipe.*
 
 ## Interface (GenDIA)
 
-O front fica em `frontend/` (Vite, JavaScript puro, Design System gov.br e VLibras) e o build vai para `web/dist`, que a API serve em http://localhost:8000.
+O front fica em `frontend/` (Vite, JavaScript puro, tokens de cor alinhados ao Design System gov.br e VLibras) e o build vai para `web/dist`, que a API serve em http://localhost:8000.
 
 ```bash
 ./run.sh                      # sobe a API e o front já compilado em :8000
 cd frontend && npm install    # só para desenvolver o front
 npm run dev                   # http://localhost:5173, com /api apontando para a API local
 npm run build                 # gera ../web/dist (rodar antes de cada commit de entrega)
+npm run lint                  # ESLint + verificação de tokens (nenhuma cor literal fora de variables.css)
 ```
 
-- `geneticista.html` (conta de laboratório): P1 análise de variante (exemplos de `/api/exemplos` ou gene + mudança) com comparação sem × com ABraOM, quadro "Conduta segura" e resumo para o médico com botão Copiar; P3 fila de VUS (`/api/fila`); laudo formal.
+- `geneticista.html` (conta de laboratório): seletor de doença com pesquisa (botão com seta que abre a lista) (catálogo em `frontend/src/doencas.js`; só MODY está disponível na API, as demais aparecem como "Em breve"); P1 análise de variante (exemplos de `/api/exemplos` ou gene + mudança) com comparação sem × com ABraOM, quadro "Conduta segura" e resumo para o médico com botão Copiar; P3 fila de VUS (`/api/fila`); laudo formal.
 - `clinica.html` (conta de clínica): laudos recebidos com a conduta segura e o resumo para o médico.
 - `home.html`: tela inicial comum às duas contas.
-- Acessibilidade: skip links (Alt+1/2/4), alto contraste (Alt+3), zoom do navegador (Ctrl + / Ctrl -) e VLibras em todas as telas.
+- Estilos em duas camadas: `frontend/src/styles/variables.css` (cores primitivas e tokens semânticos; o alto contraste só redefine tokens) e `style.css` (componentes, sem cores literais; mobile-first; inclui `@media print`).
+- Acessibilidade: skip links (Alt+1/2/4), alto contraste (Alt+C), zoom do navegador (Ctrl + / Ctrl -), VLibras em todas as telas e impressão do laudo na conta da clínica.
 - Os laudos entre laboratório e clínica ficam no navegador (demonstração); `GenDIA.resetDemo()` no console limpa tudo.
+
+### Login e senha
+
+A API tem login por conta (clínica e laboratório geneticista), em `src/api/auth.py`:
+
+- Senhas guardadas só como hash PBKDF2-HMAC-SHA256 (com salt) em `data/contas_demo.json`; um cookie de sessão assinado por tipo de conta (`HttpOnly`, `SameSite=Lax`, 8 horas), então clínica e laboratório podem estar logados ao mesmo tempo no mesmo navegador; bloqueio após 5 erros em 5 minutos.
+- `./run.sh` liga `GENDIA_AUTH=1`: `/api/analisar`, `/api/fila` e `/api/exemplos` exigem sessão do laboratório (a clínica recebe 403). Sem a variável (testes, desenvolvimento) esses endpoints ficam abertos.
+- **Contas de demonstração** (só para testar; troque antes de qualquer uso real): `laboratorio@gendia.demo` e `clinica@gendia.demo`, senha `gendia-demo-2026`.
+- Nova conta: `.venv/bin/python -m src.api.auth adicionar clinica nome@exemplo.gov.br` (pede a senha sem eco). Em produção use `GENDIA_CONTAS` (arquivo próprio) e `GENDIA_SEGREDO` (segredo fixo das sessões).
+- Limite atual: os laudos entre laboratório e clínica ainda ficam no navegador (localStorage), então o login protege o acesso ao app e à análise, não o armazenamento dos laudos.

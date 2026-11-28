@@ -24,4 +24,4 @@ if [ "${1:-}" = "teste" ]; then
 fi
 
 .venv/bin/pip install -q -r requirements.txt
-exec .venv/bin/uvicorn src.api.app:app --host 0.0.0.0 --port 8000
+GENDIA_AUTH="${GENDIA_AUTH:-1}" exec .venv/bin/uvicorn src.api.app:app --host 0.0.0.0 --port 8000

@@ -1,4 +1,5 @@
 import { h, announce, copiar } from '../lib.js';
+import { ptNum } from '../textos.js';
 
 /* usado só se a API não enviar o texto; segue a mesma regra de segurança do back-end */
 const CONDUTA_PADRAO = 'Não interrompa, reduza nem ajuste a insulina por causa deste resultado. ' +
@@ -15,7 +16,7 @@ blocoConduta.n = 0;
 /* resumo para o médico, com botão Copiar e etiqueta "gerado por IA" quando veio do Gemini */
 export function blocoResumo(analise) {
   const geradoPorIA = analise.fonteResumo === 'gemini';
-  const texto = analise.resumoMedico || 'Resumo indisponível para esta análise.';
+  const texto = ptNum(analise.resumoMedico) || 'Resumo indisponível para esta análise.';
   const status = h('span', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
   const botao = h('button', {
     class: 'br-button secondary small', type: 'button',
