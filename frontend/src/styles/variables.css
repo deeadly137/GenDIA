@@ -10,6 +10,7 @@
   --azul-900: #0a2f55;
   --lima-50: #eef9b8;
   --lima-300: #d5f36b;
+  --lima-600: #6a9500;
   --lima-400: #b6e000;
   --lima-800: #5c7300;
   --lima-950: #1b2600;
@@ -117,7 +118,7 @@
 
   /* decoração (formas orgânicas das referências visuais; sempre aria-hidden, nunca carregam informação) */
   --cor-hero-fundo: var(--creme-100);
-  --cor-decor-laco: var(--lima-300);
+  --cor-decor-laco: var(--lima-600);
   --cor-decor-azul: var(--azul-500);
   --cor-decor-mancha: var(--amarelo-400);
   --cor-eyebrow: var(--roxo-700);
