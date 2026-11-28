@@ -219,7 +219,7 @@ src/dados/          -> pipeline, validação e enriquecimento AC/AN (Gustavo)
 exemplos/           -> casos.json (a API só lê)
 frontend/           -> código da interface (Laura); o Vite gera o build em web/dist
 web/dist/           -> build versionado; a API o serve sem exigir Node nos jurados
-tests/              -> 51 testes automáticos: API, dados e motor (sem chave do Gemini)
+tests/              -> 53 testes automáticos: API, dados e motor (sem chave do Gemini)
 data/features_mody.tsv -> fonte original com 3.829 linhas
 data/features.parquet  -> 3.469 missense válidas, com AC/AN e sem imputação
 data/quarentena.tsv    -> 340 não missense + 19 p.Met1 + 1 ID inválido, com motivo
@@ -281,9 +281,9 @@ arquivos brutos em repositório público.
   19 variantes `p.Met1` na quarentena. Bases brutas fora do repositório.
 - [x] `GET /api/fila` — 2.441 VUS/conflitantes ordenadas por prioridade, com tempo medido.
 - [x] Interface GenDIA em `frontend/`, build versionado em `web/dist` e servido pela API.
-- [x] 51 testes automáticos (`./run.sh teste`): 50 passam e 1 é pulado sem as bases brutas opcionais.
+- [x] 53 testes automáticos (`./run.sh teste`): 52 passam e 1 é pulado sem as bases brutas opcionais.
 - [x] `exemplos/casos.json` — 8 casos reais VUS/conflitantes com ABraOM.
-- [ ] Lista final de ferramentas de IA (João).
+- [x] Ferramentas de IA declaradas: produto × desenvolvimento (ver abaixo).
 - [ ] Outras doenças além de MODY: a API analisa só os 7 genes de MODY.
 - [ ] Integração com prontuário/e-SUS/RNDS: etapa futura, fora do MVP.
 
