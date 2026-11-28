@@ -1,0 +1,220 @@
+/* Tokens do GenDIA em duas camadas (alinhados ao Design System gov.br).
+   1) Primitivas: valores brutos. Só este arquivo pode ter cores literais (npm run lint confere).
+   2) Semânticas: o que os componentes usam. O alto contraste só redefine as semânticas. */
+
+:root {
+  /* ---------- primitivas ---------- */
+  --azul-50: #e6f1fb;
+  --azul-500: #1769b5;
+  --azul-700: #0e4a82;
+  --azul-900: #0a2f55;
+  --lima-50: #eef9b8;
+  --lima-400: #b6e000;
+  --lima-800: #5c7300;
+  --lima-950: #1b2600;
+  --amarelo-400: #ffe600;
+  --ambar-25: #fffbe8;
+  --ambar-50: #fff6d6;
+  --ambar-400: #ffbf00;
+  --ambar-800: #8a6100;
+  --ambar-900: #5c4100;
+  --verde-50: #e8f6ea;
+  --verde-700: #168821;
+  --verde-900: #0b5413;
+  --vermelho-50: #fde8e8;
+  --vermelho-700: #aa0000;
+  --vermelho-900: #6b0000;
+  --cinza-0: #ffffff;
+  --cinza-50: #f8f8f8;
+  --cinza-100: #f1f1f1;
+  --cinza-200: #dddddd;
+  --cinza-300: #c5c5c5;
+  --cinza-500: #888888;
+  --cinza-600: #555555;
+  --cinza-700: #444444;
+  --cinza-800: #333333;
+  --cinza-900: #222222;
+  --preto: #000000;
+
+  --fonte-titulo: "Rawline", "Raleway", Arial, sans-serif;
+  --fonte-texto: "Rawline", "Raleway", Arial, sans-serif;
+
+  /* ---------- semânticas: superfícies e texto ---------- */
+  --cor-fundo: var(--cinza-50);
+  --cor-superficie: var(--cinza-0);
+  --cor-texto: var(--cinza-800);
+  --cor-texto-suave: var(--cinza-600);
+  --cor-texto-forte: var(--cinza-900);
+  --cor-borda: var(--cinza-300);
+  --cor-borda-forte: var(--cinza-500);
+  --cor-linha: var(--cinza-200);
+  --cor-hover: var(--cinza-100);
+  --cor-sombra: rgba(0, 0, 0, 0.2);
+
+  /* marca e ações */
+  --cor-primaria: var(--azul-500);
+  --cor-primaria-escura: var(--azul-900);
+  --cor-link: var(--azul-500);
+  --cor-destaque: var(--lima-400);
+  --cor-destaque-claro: var(--lima-50);
+  --cor-destaque-escuro: var(--lima-800);
+  --cor-sobre-destaque: var(--lima-950);
+  --cor-selecionado: var(--lima-50);
+  --cor-ativo: var(--azul-50);
+  --cor-sobre-escuro: var(--cinza-0);
+
+  /* foco visível */
+  --cor-foco: var(--ambar-400);
+  --cor-foco-anel: var(--azul-900);
+
+  /* cabeçalho, menu, rodapé */
+  --cor-cabecalho-fundo: var(--cinza-0);
+  --cor-menu-fundo: var(--azul-900);
+  --cor-menu-texto: var(--cinza-0);
+  --cor-menu-hover: rgba(255, 255, 255, 0.12);
+  --cor-menu-ativo: rgba(182, 224, 0, 0.18);
+  --cor-rodape-fundo: var(--azul-900);
+  --cor-rodape-texto: var(--cinza-0);
+  --cor-rodape-link: var(--cinza-0);
+  --cor-rodape-aviso: rgba(255, 255, 255, 0.08);
+
+  /* formulários e tabelas */
+  --cor-input-fundo: var(--cinza-0);
+  --cor-trilho: var(--cinza-200);
+  --cor-tabela-cabecalho: var(--lima-50);
+  --cor-linha-muda: var(--ambar-25);
+
+  /* estados (borda / fundo / texto) */
+  --cor-erro: var(--vermelho-700);
+  --cor-info-borda: var(--azul-500);
+  --cor-info-fundo: var(--azul-50);
+  --cor-info-texto: var(--azul-700);
+  --cor-sucesso-borda: var(--verde-700);
+  --cor-sucesso-fundo: var(--verde-50);
+  --cor-sucesso-texto: var(--verde-900);
+  --cor-alerta-borda: var(--ambar-800);
+  --cor-alerta-fundo: var(--ambar-50);
+  --cor-alerta-texto: var(--ambar-900);
+  --cor-perigo-borda: var(--vermelho-700);
+  --cor-perigo-fundo: var(--vermelho-50);
+  --cor-perigo-texto: var(--vermelho-900);
+
+  /* logo e nome do app */
+  --cor-logo-laco: var(--azul-500);
+  --cor-logo-genes: var(--lima-400);
+  --cor-logo-gen: var(--lima-400);
+  --cor-logo-d: var(--azul-500);
+  --cor-logo-i: var(--amarelo-400);
+  --cor-logo-a: var(--lima-400);
+
+  /* gráficos (SVG) */
+  --cor-grafico-fundo: var(--cinza-0);
+  --cor-grafico-texto: var(--cinza-900);
+  --cor-grafico-eixo: var(--cinza-900);
+  --cor-regua-fundo: var(--lima-50);
+  --cor-regua-borda: var(--lima-800);
+  --cor-marca-sem-fundo: var(--cinza-0);
+  --cor-marca-sem-borda: var(--azul-900);
+  --cor-marca-com-fundo: var(--azul-500);
+  --cor-marca-com-borda: var(--cinza-0);
+  --cor-barra: var(--azul-500);
+  --cor-barra-destaque: var(--lima-400);
+  --cor-barra-destaque-borda: var(--lima-950);
+}
+
+/* ---------- alto contraste (atalho Alt+C): preto, branco e amarelo ----------
+   Os componentes não mudam: só os tokens semânticos abaixo. */
+:root.alto-contraste {
+  --cor-fundo: var(--preto);
+  --cor-superficie: var(--preto);
+  --cor-texto: var(--cinza-0);
+  --cor-texto-suave: var(--cinza-0);
+  --cor-texto-forte: var(--cinza-0);
+  --cor-borda: var(--amarelo-400);
+  --cor-borda-forte: var(--amarelo-400);
+  --cor-linha: var(--amarelo-400);
+  --cor-hover: var(--cinza-900);
+  --cor-sombra: rgba(255, 230, 0, 0.35);
+
+  --cor-primaria: var(--amarelo-400);
+  --cor-primaria-escura: var(--preto);
+  --cor-link: var(--amarelo-400);
+  --cor-destaque: var(--amarelo-400);
+  --cor-destaque-claro: var(--preto);
+  --cor-destaque-escuro: var(--amarelo-400);
+  --cor-sobre-destaque: var(--preto);
+  --cor-selecionado: var(--cinza-900);
+  --cor-ativo: var(--cinza-800);
+
+  --cor-foco: var(--amarelo-400);
+  --cor-foco-anel: var(--cinza-0);
+
+  --cor-cabecalho-fundo: var(--preto);
+  --cor-menu-fundo: var(--preto);
+  --cor-menu-texto: var(--amarelo-400);
+  --cor-menu-hover: var(--cinza-900);
+  --cor-menu-ativo: var(--cinza-800);
+  --cor-rodape-fundo: var(--preto);
+  --cor-rodape-texto: var(--cinza-0);
+  --cor-rodape-link: var(--amarelo-400);
+  --cor-rodape-aviso: var(--preto);
+
+  --cor-input-fundo: var(--preto);
+  --cor-trilho: var(--cinza-800);
+  --cor-tabela-cabecalho: var(--cinza-900);
+  --cor-linha-muda: var(--preto);
+
+  --cor-erro: var(--cinza-0);
+  --cor-info-borda: var(--cinza-0);
+  --cor-info-fundo: var(--preto);
+  --cor-info-texto: var(--cinza-0);
+  --cor-sucesso-borda: var(--amarelo-400);
+  --cor-sucesso-fundo: var(--preto);
+  --cor-sucesso-texto: var(--amarelo-400);
+  --cor-alerta-borda: var(--cinza-0);
+  --cor-alerta-fundo: var(--preto);
+  --cor-alerta-texto: var(--cinza-0);
+  --cor-perigo-borda: var(--cinza-0);
+  --cor-perigo-fundo: var(--preto);
+  --cor-perigo-texto: var(--cinza-0);
+
+  --cor-logo-laco: var(--amarelo-400);
+  --cor-logo-genes: var(--amarelo-400);
+  --cor-logo-gen: var(--amarelo-400);
+  --cor-logo-d: var(--amarelo-400);
+  --cor-logo-i: var(--amarelo-400);
+  --cor-logo-a: var(--amarelo-400);
+
+  --cor-grafico-fundo: var(--preto);
+  --cor-grafico-texto: var(--cinza-0);
+  --cor-grafico-eixo: var(--cinza-0);
+  --cor-regua-fundo: var(--preto);
+  --cor-regua-borda: var(--amarelo-400);
+  --cor-marca-sem-fundo: var(--preto);
+  --cor-marca-sem-borda: var(--amarelo-400);
+  --cor-marca-com-fundo: var(--amarelo-400);
+  --cor-marca-com-borda: var(--preto);
+  --cor-barra: var(--cinza-0);
+  --cor-barra-destaque: var(--amarelo-400);
+  --cor-barra-destaque-borda: var(--cinza-0);
+}
+
+/* ---------- impressão: sempre texto escuro sobre papel branco, mesmo com alto contraste ligado ---------- */
+@media print {
+  :root, :root.alto-contraste {
+    --cor-fundo: var(--cinza-0); --cor-superficie: var(--cinza-0);
+    --cor-texto: var(--preto); --cor-texto-suave: var(--cinza-800); --cor-texto-forte: var(--preto);
+    --cor-borda: var(--cinza-500); --cor-borda-forte: var(--cinza-500); --cor-linha: var(--cinza-300);
+    --cor-primaria: var(--preto); --cor-link: var(--preto);
+    --cor-destaque: var(--cinza-500); --cor-destaque-claro: var(--cinza-0); --cor-destaque-escuro: var(--cinza-800);
+    --cor-selecionado: var(--cinza-0);
+    --cor-alerta-borda: var(--cinza-800); --cor-alerta-fundo: var(--cinza-0); --cor-alerta-texto: var(--preto);
+    --cor-info-borda: var(--cinza-800); --cor-info-fundo: var(--cinza-0); --cor-info-texto: var(--preto);
+    --cor-sucesso-borda: var(--cinza-800); --cor-sucesso-fundo: var(--cinza-0); --cor-sucesso-texto: var(--preto);
+    --cor-perigo-borda: var(--cinza-800); --cor-perigo-fundo: var(--cinza-0); --cor-perigo-texto: var(--preto);
+    --cor-grafico-fundo: var(--cinza-0); --cor-grafico-texto: var(--preto); --cor-grafico-eixo: var(--preto);
+    --cor-regua-fundo: var(--cinza-100); --cor-regua-borda: var(--preto);
+    --cor-marca-sem-fundo: var(--cinza-0); --cor-marca-sem-borda: var(--preto);
+    --cor-marca-com-fundo: var(--preto); --cor-marca-com-borda: var(--cinza-0);
+  }
+}

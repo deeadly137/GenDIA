@@ -1,0 +1,12 @@
+[
+  {
+    "tipo": "laboratorio",
+    "email": "laboratorio@gendia.demo",
+    "hash": "pbkdf2_sha256$600000$dd7mtAaQNQrkP+tZqzeuyQ==$ql2EI1tkwyBZgHl4k5CliL46/f1tkkmhb66ykXTabhY="
+  },
+  {
+    "tipo": "clinica",
+    "email": "clinica@gendia.demo",
+    "hash": "pbkdf2_sha256$600000$zmX6WvHB5JPBetyUwAkRIQ==$/I9ThQHmQ4ASihk5ckBPj1rpWJUjzrbLXZeXoNPME8k="
+  }
+]

@@ -5,18 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Entrar – GenDIA</title>
   <meta name="description" content="GenDIA: apoio à análise genética com IA. Triagem de variantes em doenças genéticas raras com filtro populacional brasileiro (ABraOM).">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@govbr-ds/core@3.7.0/dist/core.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
   <link rel="stylesheet" href="https://cdngovbr-ds.estaleiro.serpro.gov.br/design-system/fonts/rawline/css/rawline.css">
   
-  <script type="module" crossorigin src="./assets/main-CT5bePdh.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/main-CzaN4xaL.css">
+  <script type="module" crossorigin src="./assets/main-BKvW61b7.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/main-JpwQRNUw.css">
 </head>
 <body data-page="login">
 <main class="container-lg">
   <div class="login-caixa">
     <h1>Entrar no GenDIA</h1>
-    <p>Escolha o tipo de conta. Cada conta acessa somente a sua área e a tela inicial.</p>
+    <p>Escolha o tipo de conta e entre com seu e-mail e senha. Cada conta acessa somente a sua área e a tela inicial.</p>
     <form id="form-login" novalidate>
       <fieldset>
         <legend>Tipo de conta</legend>
@@ -25,9 +24,16 @@
       </fieldset>
       <div class="campo">
         <label for="email">E-mail institucional</label>
-        <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="ajuda-email">
-        <small id="ajuda-email" class="text-down-01">Demonstração: não há senha nem verificação real.</small>
+        <input id="email" name="email" type="email" autocomplete="username" required>
       </div>
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <div class="campo-senha">
+          <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+          <button type="button" id="ver-senha" class="br-button secondary small" aria-pressed="false" aria-label="Mostrar senha"><i class="fas fa-eye" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <p id="aviso-login" class="br-message info aviso-sessao" role="status" hidden></p>
       <p id="erro-login" class="erro" role="alert"></p>
       <button class="br-button primary" type="submit">Entrar</button>
     </form>
