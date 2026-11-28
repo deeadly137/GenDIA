@@ -1,7 +1,9 @@
-"""Resumo médico: Gemini (google-genai) com fallback de texto pronto.
+"""DIA, a IA que explica o resultado: resumo para o médico com fallback de texto pronto.
 
-- Execução real: modelo ``gemini-3.6-flash`` (env ``MODY_GEMINI_MODELO``).
-- Sem chave (``GEMINI_API_KEY``), com erro/cota ou com ``MODY_GEMINI_DESATIVADO=1``,
+- Provedor escolhido em ``MODY_DIA_PROVEDOR``: ``devin`` (padrão, chave em
+  ``DEVIN_API_KEY``, API v1 com chave ``apk_``) ou ``gemini`` (chave em ``GEMINI_API_KEY``,
+  modelo ``gemini-3.6-flash`` ou ``MODY_GEMINI_MODELO``). Se só uma chave existir, usa ela.
+- Sem chave, com erro/cota/tempo esgotado ou com ``MODY_GEMINI_DESATIVADO=1``,
   usa texto pronto determinístico — os testes nunca exigem chave.
 - Segurança: nenhuma das duas fontes recomenda mudar/interromper insulina.
 """
@@ -9,8 +11,10 @@ from __future__ import annotations
 
 import os
 import re
+import threading
 
 FONTE_GEMINI = "gemini"
+FONTE_DEVIN = "devin"
 FONTE_TEXTO = "texto_pronto"
 
 CONDUCTA_SEGURA = (
@@ -60,10 +64,23 @@ def _detalhe_fator(f: dict) -> str:
     return re.sub(r"(\d)\.(\d)", r"\1,\2", efeito.rstrip(". "))
 
 
-def _gemini_ativo() -> bool:
+def _provedor() -> str | None:
+    """Provedor da DIA: 'devin', 'gemini' ou None (texto pronto)."""
     if os.environ.get("MODY_GEMINI_DESATIVADO", "").strip() in {"1", "true", "True"}:
-        return False
-    return bool(os.environ.get("GEMINI_API_KEY", "").strip())
+        return None
+    tem = {
+        "devin": bool(os.environ.get("DEVIN_API_KEY", "").strip()),
+        "gemini": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
+    }
+    escolha = os.environ.get("MODY_DIA_PROVEDOR", "devin").strip().lower()
+    if tem.get(escolha):
+        return escolha
+    return next((nome for nome, ok in tem.items() if ok), None)
+
+
+def _gemini_ativo() -> bool:
+    """Mantido por compatibilidade: diz se a DIA tem algum provedor de IA ativo."""
+    return _provedor() is not None
 
 
 def _texto_pronto(gene: str, mudanca: str, escore: float, escala: str, classe: str,
@@ -87,15 +104,8 @@ def _texto_pronto(gene: str, mudanca: str, escore: float, escala: str, classe: s
     return " ".join(partes)
 
 
-def _chamar_gemini(gene: str, mudanca: str, escore: float, escala: str, classe: str,
-                   fatores: list[dict], af_abraom) -> str | None:
-    from google import genai  # import tardio: dependência opcional em execução
-
-    timeout_ms = int(os.environ.get("MODY_GEMINI_TIMEOUT_MS", "45000"))
-    cliente = genai.Client(
-        api_key=os.environ["GEMINI_API_KEY"],
-        http_options={"timeout": timeout_ms},
-    )
+def _montar_pedido(gene: str, mudanca: str, escore: float, escala: str, classe: str,
+                   fatores: list[dict], af_abraom) -> str:
     lista_fatores = "\n".join(
         f"- {_nome_fator(f)}: {_detalhe_fator(f)}" for f in fatores
     ) or "- (sem fatores)"
@@ -116,8 +126,35 @@ def _chamar_gemini(gene: str, mudanca: str, escore: float, escala: str, classe: 
         f"Frequência no ABraOM (brasileiros): {af_abraom if af_abraom else 'sem registro na base brasileira; dado ausente, não evidência de patogenicidade'}\n"
         f"Fatores:\n{lista_fatores}"
     )
+    return pedido
+
+
+def _chamar_gemini(gene: str, mudanca: str, escore: float, escala: str, classe: str,
+                   fatores: list[dict], af_abraom) -> str | None:
+    from google import genai  # import tardio: dependência opcional em execução
+
+    timeout_ms = int(os.environ.get("MODY_GEMINI_TIMEOUT_MS", "20000"))
+    cliente = genai.Client(
+        api_key=os.environ["GEMINI_API_KEY"],
+        http_options={"timeout": timeout_ms},
+    )
+    pedido = _montar_pedido(gene, mudanca, escore, escala, classe, fatores, af_abraom)
     modelo = os.environ.get("MODY_GEMINI_MODELO", "gemini-3.6-flash").strip()
-    resposta = cliente.models.generate_content(model=modelo, contents=pedido)
+    nivel = os.environ.get("MODY_GEMINI_RACIOCINIO", "minimal").strip().upper()
+    config = None
+    if nivel:
+        from google.genai import types
+
+        config = types.GenerateContentConfig(
+            thinking_config=types.ThinkingConfig(thinking_level=nivel)
+        )
+    try:
+        resposta = cliente.models.generate_content(model=modelo, contents=pedido, config=config)
+    except Exception as exc:
+        if config is None or "INVALID_ARGUMENT" not in str(exc):
+            raise
+        # modelo sem suporte ao nível de raciocínio: tenta uma vez sem a configuração
+        resposta = cliente.models.generate_content(model=modelo, contents=pedido)
     texto = (resposta.text or "").strip()
     return texto or None
 
@@ -131,15 +168,93 @@ def _limpar_markdown(texto: str) -> str:
     return re.sub(r"[ \t]*\n+[ \t]*", " ", texto).strip()
 
 
+_DEVIN_URL = "https://api.devin.ai/v1"
+
+
+def _devin(metodo: str, caminho: str, corpo: dict | None = None):
+    import json
+    import urllib.request
+
+    pedido = urllib.request.Request(
+        f"{_DEVIN_URL}{caminho}", method=metodo,
+        data=json.dumps(corpo).encode() if corpo is not None else None,
+        headers={"Authorization": f"Bearer {os.environ['DEVIN_API_KEY'].strip()}",
+                 "Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(pedido, timeout=15) as resposta:
+        return json.loads(resposta.read() or b"null")
+
+
+def _chamar_devin(gene: str, mudanca: str, escore: float, escala: str, classe: str,
+                  fatores: list[dict], af_abraom) -> str | None:
+    """Abre uma sessão curta do Devin, lê a saída estruturada e encerra a sessão."""
+    import time
+
+    limite = int(os.environ.get("MODY_DEVIN_TIMEOUT_MS", "30000")) / 1000
+    pedido = (
+        "Responda SOMENTE preenchendo a saída estruturada (campo resumo), sem abrir "
+        "repositório, sem rodar código e sem pesquisar.\n\n"
+        + _montar_pedido(gene, mudanca, escore, escala, classe, fatores, af_abraom)
+    )
+    sessao = _devin("POST", "/sessions", {
+        "prompt": pedido,
+        "title": f"GenDIA DIA - {gene} {mudanca}",
+        "max_acu_limit": 1,
+        "structured_output_schema": {
+            "type": "object",
+            "properties": {"resumo": {"type": "string"}},
+            "required": ["resumo"],
+        },
+    })
+    sid = sessao["session_id"]
+    inicio = time.monotonic()
+    try:
+        while time.monotonic() - inicio < limite:
+            time.sleep(2)
+            dados = _devin("GET", f"/sessions/{sid}")
+            texto = ((dados or {}).get("structured_output") or {}).get("resumo")
+            if texto:
+                return str(texto).strip() or None
+            if (dados or {}).get("status_enum") in {"finished", "expired"}:
+                return None
+        raise TimeoutError(f"Devin não respondeu em {limite:.0f} s")
+    finally:
+        try:
+            _devin("DELETE", f"/sessions/{sid}")  # não deixa a sessão consumindo ACUs
+        except Exception:
+            pass
+
+
+_CHAMADAS = {"gemini": "_chamar_gemini", "devin": "_chamar_devin"}
+_FONTES = {"gemini": FONTE_GEMINI, "devin": FONTE_DEVIN}
+
+_MEMORIA: dict[tuple, str] = {}
+_MEMORIA_TRAVA = threading.Lock()
+
+
+def _chave(gene, mudanca, escore, classe, fatores, af_abraom) -> tuple:
+    codigos = tuple(sorted(str(f.get("codigo") or f.get("nome") or f) for f in fatores))
+    return (gene, mudanca, classe, round(float(escore), 3), af_abraom, codigos)
+
+
 def gerar_resumo(gene: str, mudanca: str, escore: float, escala: str, classe: str,
                  fatores: list[dict], af_abraom) -> tuple[str, str]:
     """Devolve (relatorio_medico, fonte_relatorio). Falha silenciosa -> texto pronto."""
-    if _gemini_ativo():
+    provedor = _provedor()
+    if provedor:
+        chave = (provedor,) + _chave(gene, mudanca, escore, classe, fatores, af_abraom)
+        with _MEMORIA_TRAVA:
+            guardado = _MEMORIA.get(chave)
+        if guardado:
+            return guardado, _FONTES[provedor]
         try:
-            texto = _chamar_gemini(gene, mudanca, escore, escala, classe, fatores, af_abraom)
+            chamar = globals()[_CHAMADAS[provedor]]
+            texto = chamar(gene, mudanca, escore, escala, classe, fatores, af_abraom)
             texto = _limpar_markdown(texto or "")
             if texto:
-                return texto, FONTE_GEMINI
-        except Exception as exc:  # cota, chave inválida, rede etc.
-            print(f"[resumo] Gemini indisponível ({exc!r}); usando texto pronto")
+                with _MEMORIA_TRAVA:
+                    _MEMORIA[chave] = texto
+                return texto, _FONTES[provedor]
+        except Exception as exc:  # cota, chave inválida, rede, tempo esgotado etc.
+            print(f"[resumo] DIA ({provedor}) indisponível ({exc!r}); usando texto pronto")
     return _texto_pronto(gene, mudanca, escore, escala, classe, fatores, af_abraom), FONTE_TEXTO

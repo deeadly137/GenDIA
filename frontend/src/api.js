@@ -2,7 +2,7 @@
    O contrato está mudando (issue #3): aceitamos os nomes antigos e os novos e nunca
    dependemos de `prob_patogenica`. */
 
-const TIMEOUT_MS = 60000; // o resumo via Gemini pode levar até ~45 s no servidor
+const TIMEOUT_MS = 60000; // o resumo da DIA (Devin ou Gemini) leva até ~30 s no servidor
 
 export class ApiError extends Error {
   constructor(status, detail) { super(detail || 'Erro na API'); this.status = status; this.detail = detail; }

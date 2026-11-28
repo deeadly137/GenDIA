@@ -13,9 +13,9 @@ export function blocoConduta(texto) {
 }
 blocoConduta.n = 0;
 
-/* resumo para o médico, com botão Copiar e etiqueta "gerado por IA" quando veio do Gemini */
+/* resumo para o médico, com botão Copiar e etiqueta "gerado por IA" quando veio da DIA (Gemini ou Devin) */
 export function blocoResumo(analise) {
-  const geradoPorIA = analise.fonteResumo === 'gemini';
+  const geradoPorIA = ['gemini', 'devin'].includes(analise.fonteResumo);
   const texto = ptNum(analise.resumoMedico) || 'Resumo indisponível para esta análise.';
   const status = h('span', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
   const botao = h('button', {

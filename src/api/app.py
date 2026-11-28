@@ -95,7 +95,7 @@ class RespostaAnalisar(BaseModel):
     mudou_com_abraom: bool
     relatorio_geneticista: str
     relatorio_medico: str
-    fonte_relatorio: Literal["gemini", "texto_pronto"]
+    fonte_relatorio: Literal["gemini", "devin", "texto_pronto"]
     # Compatibilidade com a tela atual (Laura): campos antigos preservados.
     # prob_patogenica fica opcional (null) porque o escore do motor não é
     # probabilidade calibrada.
@@ -251,6 +251,33 @@ def _normalizar_exemplos(casos: list) -> list:
                 caso["mudanca"] = caso["mudanca_proteina"]
         normalizados.append(caso)
     return normalizados
+
+
+def _aquecer_dia() -> None:
+    """Prepara o resumo da DIA dos primeiros casos de exemplo, para a demo responder na hora."""
+    limite = int(os.environ.get("MODY_DIA_AQUECER_CASOS", "3"))  # cada caso custa uma chamada
+    for caso in exemplos().get("casos", [])[:limite]:
+        try:
+            analisar(
+                PedidoAnalisar(
+                    gene=caso.get("gene", ""),
+                    mudanca=caso.get("mudanca") or caso.get("mudanca_proteina", ""),
+                    variante_id=caso.get("variante_id"),
+                ),
+                Response(),
+            )
+        except Exception as exc:  # um caso com problema não impede os demais
+            print(f"[dia] aquecimento ignorou {caso.get('gene')} {caso.get('mudanca')}: {exc!r}")
+
+
+@app.on_event("startup")
+def _iniciar_aquecimento_dia() -> None:
+    from .resumo import _gemini_ativo
+
+    if _gemini_ativo() and os.environ.get("MODY_GEMINI_AQUECER", "1") != "0":
+        import threading
+
+        threading.Thread(target=_aquecer_dia, name="aquecer-dia", daemon=True).start()
 
 
 @app.get("/api/exemplos", dependencies=[Depends(exigir("laboratorio"))])

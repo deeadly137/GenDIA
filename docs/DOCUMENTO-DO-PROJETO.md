@@ -7,7 +7,7 @@ Os detalhes técnicos estão no [README](../README.md).
 
 - **Projeto:** GenDIA — triagem de variantes genéticas com filtro brasileiro (piloto: diabetes MODY)
 - **Track:** Saúde
-- **Repositório:** https://github.com/deeadly137/hackai
+- **Repositório:** https://github.com/deeadly137/GenDIA
 - **Equipe:** Alane, Gustavo, João e Laura
 
 ## Resumo (para o campo "Descrição do projeto")
@@ -37,7 +37,7 @@ genes de MODY, a fila inteira de 2.441 VUS é organizada em menos de 0,1 s.
 - **Solução:** um motor de evidências sem treino (regras ACMG/AMP) que usa o
   AlphaMissense com os cortes calibrados pelo ClinGen e a frequência no gnomAD
   e no ABraOM; uma fila de reanálise por prioridade; e o resumo para o médico
-  escrito pelo Gemini, com texto pronto se a API falhar.
+  escrito pela DIA (Devin ou Gemini), com texto pronto se a API falhar.
 - **Impacto esperado (medido no problema):** menos tempo até a decisão sobre
   cada VUS. Estimativa: 2.441 VUS × ~30 min ≈ 1.200 horas de trabalho manual,
   organizadas em segundos para revisão humana. *Estimativa, não medição em
@@ -91,8 +91,8 @@ genes de MODY, a fila inteira de 2.441 VUS é organizada em menos de 0,1 s.
 
 ## IAs, modelos e APIs usados
 
-- **No produto:** AlphaMissense (Google DeepMind, escores pré-calculados) e
-  Gemini (`gemini-3.6-flash`, Google). O ESM-2 não é usado.
+- **No produto:** AlphaMissense (Google DeepMind, escores pré-calculados) na Gen,
+  e Devin (Cognition) ou Gemini (`gemini-3.6-flash`, Google) na DIA. O ESM-2 não é usado.
 - **No desenvolvimento:** agentes do OpenBot (GLM-5.3, Kimi K2.7 Code,
   DeepSeek V4.1 Flash, Claude), Claude Code e Devin.
 - **Dados:** ClinVar (gabarito), gnomAD v4 e ABraOM (Naslavsky et al. 2022).

@@ -477,7 +477,7 @@ def test_resumo_gemini_sem_markdown(monkeypatch):
     # a DIA não pode mostrar asteriscos crus na tela (*HNF1B*, **negrito**)
     from src.api import resumo
 
-    monkeypatch.setattr(resumo, "_gemini_ativo", lambda: True)
+    monkeypatch.setattr(resumo, "_provedor", lambda: "gemini")
     monkeypatch.setattr(
         resumo, "_chamar_gemini",
         lambda *a, **k: "## Resumo\n- A variante p.Ala531Pro no gene *HNF1B* é **provavelmente benigna**.\n- Análises _in silico_ `indeterminadas`.",
@@ -486,3 +486,50 @@ def test_resumo_gemini_sem_markdown(monkeypatch):
     assert fonte == resumo.FONTE_GEMINI
     assert not any(ch in texto for ch in "*`#_")
     assert texto == "Resumo A variante p.Ala531Pro no gene HNF1B é provavelmente benigna. Análises in silico indeterminadas."
+
+
+def test_resumo_gemini_reaproveita_memoria(monkeypatch):
+    # a mesma variante não chama o Gemini de novo: a demo responde na hora
+    from src.api import resumo
+
+    chamadas = []
+    monkeypatch.setattr(resumo, "_provedor", lambda: "gemini")
+    monkeypatch.setattr(resumo, "_MEMORIA", {})
+    monkeypatch.setattr(resumo, "_chamar_gemini", lambda *a, **k: chamadas.append(1) or "Resumo claro.")
+    args = ("HNF1B", "p.Ala531Pro", 0.1, "escala", "provavelmente_benigna", [{"codigo": "BA1"}], 0.0017)
+    assert resumo.gerar_resumo(*args) == ("Resumo claro.", resumo.FONTE_GEMINI)
+    assert resumo.gerar_resumo(*args) == ("Resumo claro.", resumo.FONTE_GEMINI)
+    assert len(chamadas) == 1
+    # falha do Gemini não é guardada: a próxima chamada tenta de novo
+    monkeypatch.setattr(resumo, "_chamar_gemini", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("503")))
+    texto, fonte = resumo.gerar_resumo("GCK", "p.Ala454Glu", 0.75, "escala", "vus_mantida", [], None)
+    assert fonte == resumo.FONTE_TEXTO and ("GCK",) not in resumo._MEMORIA
+
+
+def test_dia_escolhe_provedor(monkeypatch):
+    from src.api import resumo
+
+    for var in ("DEVIN_API_KEY", "GEMINI_API_KEY", "MODY_DIA_PROVEDOR", "MODY_GEMINI_DESATIVADO"):
+        monkeypatch.delenv(var, raising=False)
+    assert resumo._provedor() is None
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    assert resumo._provedor() == "gemini"  # só uma chave: usa ela
+    monkeypatch.setenv("DEVIN_API_KEY", "y")
+    assert resumo._provedor() == "devin"  # padrão "por enquanto"
+    monkeypatch.setenv("MODY_DIA_PROVEDOR", "gemini")
+    assert resumo._provedor() == "gemini"
+    monkeypatch.setenv("MODY_GEMINI_DESATIVADO", "1")
+    assert resumo._provedor() is None
+
+
+def test_dia_devin_sem_markdown_e_com_memoria(monkeypatch):
+    from src.api import resumo
+
+    chamadas = []
+    monkeypatch.setattr(resumo, "_provedor", lambda: "devin")
+    monkeypatch.setattr(resumo, "_MEMORIA", {})
+    monkeypatch.setattr(resumo, "_chamar_devin", lambda *a, **k: chamadas.append(1) or "Gene *HNF1B*: **benigna**.")
+    args = ("HNF1B", "p.Ala531Pro", 0.1, "escala", "provavelmente_benigna", [], 0.0017)
+    assert resumo.gerar_resumo(*args) == ("Gene HNF1B: benigna.", resumo.FONTE_DEVIN)
+    assert resumo.gerar_resumo(*args) == ("Gene HNF1B: benigna.", resumo.FONTE_DEVIN)
+    assert len(chamadas) == 1

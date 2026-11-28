@@ -2,7 +2,7 @@
 
 API FastAPI que pontua variantes missense em 7 genes de MODY
 (**GCK, HNF1A, HNF4A, HNF1B, INS, ABCC8, KCNJ11**), aplica o **filtro
-populacional brasileiro (ABraOM)**, gera **resumo médico seguro** (Gemini com
+populacional brasileiro (ABraOM)**, gera **resumo médico seguro** (DIA: Devin ou Gemini, com
 fallback de texto pronto) e sugere **conduta segura** (nunca recomenda parar
 insulina). Projeto Hack IA Brasil 2026.
 
@@ -33,7 +33,9 @@ dos participantes de grandes estudos genéticos eram europeus⁴.
   geneticista já usa: PP3/BP4 com os cortes calibrados pelo ClinGen para o
   AlphaMissense (Bergquist et al., Genet Med 2025) e frequência populacional
   com gnomAD e **ABraOM** (população brasileira), em `src/modelo/`.
-- **Gemini** escreve o resumo em linguagem clara, com texto pronto se a API falhar.
+- **Gen** é a IA que analisa (o motor acima); **DIA** é a IA que explica: escreve o
+  resumo para o médico em linguagem clara (Devin por padrão, ou Gemini), com texto
+  pronto se a API falhar.
 - **A ferramenta sugere; o geneticista decide.** Sozinha, ela nunca confirma
   "patogênica".
 
@@ -91,8 +93,8 @@ $env:GENDIA_AUTH = "1"                                             # liga o logi
 .venv\Scripts\python -m uvicorn src.api.app:app --port 8000      # abre em http://localhost:8000
 ```
 
-Para o resumo pelo Gemini, defina antes `$env:GEMINI_API_KEY = "<sua chave>"`;
-sem a chave, a API usa o texto pronto.
+Para o resumo pela DIA, defina antes `$env:DEVIN_API_KEY = "<sua chave>"` (ou
+`$env:GEMINI_API_KEY`); sem chave, a API usa o texto pronto.
 
 ## Endpoints
 
@@ -217,14 +219,14 @@ src/api/            -> API (Gustavo)
   adaptador.py      -> consome src/modelo/prever.py quando existir; senão fallback interno
   modelo_fallback.py-> heurística identificada (AlphaMissense + frequência gnomAD/ABraOM)
   fila.py           -> escopo VUS, pontuação em lote, prioridade e tempo medido
-  resumo.py         -> resumo médico: Gemini (gemini-3.6-flash) com fallback texto_pronto
+  resumo.py         -> DIA: resumo médico pelo Devin ou Gemini, com fallback texto_pronto
 src/modelo/         -> motor real (Alane): prever(), avaliar() e avaliar_lote();
                        escore normalizado, critérios e prioridade de reanálise
 src/dados/          -> pipeline, validação e enriquecimento AC/AN (Gustavo)
 exemplos/           -> casos.json (a API só lê)
 frontend/           -> código da interface (Laura); o Vite gera o build em web/dist
 web/dist/           -> build versionado; a API o serve sem exigir Node nos jurados
-tests/              -> 53 testes automáticos: API, dados e motor (sem chave do Gemini)
+tests/              -> 70 testes automáticos: API, dados, login e motor (sem chave de IA)
 data/features_mody.tsv -> fonte original com 3.829 linhas
 data/features.parquet  -> 3.469 missense válidas, com AC/AN e sem imputação
 data/quarentena.tsv    -> 340 não missense + 19 p.Met1 + 1 ID inválido, com motivo
@@ -235,16 +237,26 @@ a heurística interna `src/api/modelo_fallback.py` (AlphaMissense como base,
 penalidade por frequência gnomAD total/latina e ABraOM). Ela **não é modelo
 treinado** e fica identificada no cabeçalço `X-Mody-Modelo: fallback_interno`.
 
-## Gemini (resumo médico)
+## DIA (resumo para o médico)
 
-- Variável de ambiente `GEMINI_API_KEY` ativa o resumo via `google-genai`,
-  modelo `gemini-3.6-flash` (mudar com `MODY_GEMINI_MODELO`).
-- Sem chave, com erro/cota/timeout, ou com `MODY_GEMINI_DESATIVADO=1`: resumo de
-  **texto pronto** determinístico (`fonte_resumo: "texto_pronto"`). O timeout
-  padrão é 45 segundos (`MODY_GEMINI_TIMEOUT_MS`).
+- **Provedor:** `MODY_DIA_PROVEDOR=devin` (padrão) ou `gemini`. Se só uma chave
+  existir, a DIA usa essa.
+  - **Devin:** `DEVIN_API_KEY` (API v1, chave `apk_`). Cada resumo abre uma sessão
+    curta com saída estruturada, limitada a 1 ACU, que é encerrada logo depois.
+    Tempo máximo: 30 s (`MODY_DEVIN_TIMEOUT_MS`).
+  - **Gemini:** `GEMINI_API_KEY`, modelo `gemini-3.6-flash` (`MODY_GEMINI_MODELO`),
+    raciocínio mínimo (`MODY_GEMINI_RACIOCINIO`) e tempo máximo de 20 s
+    (`MODY_GEMINI_TIMEOUT_MS`).
+- **Rapidez na demo:** o resumo de cada variante fica guardado na memória do
+  servidor, e ao subir a API a DIA prepara em segundo plano os 3 primeiros
+  exemplos (`MODY_DIA_AQUECER_CASOS`; `MODY_GEMINI_AQUECER=0` desliga). Medido
+  com o Devin: caso aquecido em 0,02 s; caso novo em cerca de 17 s.
+- Sem chave, com erro/cota/tempo esgotado, ou com `MODY_GEMINI_DESATIVADO=1`:
+  resumo de **texto pronto** determinístico (`fonte_relatorio: "texto_pronto"`).
+- A resposta vem em texto simples: a formatação Markdown é removida.
 - Os testes automáticos **nunca exigem chave**.
-- O prompt proíbe afirmar diagnóstico e proíbe recomendar qualquer mudança de
-  medicação (inclusive insulina).
+- O pedido proíbe afirmar diagnóstico, usar siglas de critérios e recomendar
+  qualquer mudança de medicação (inclusive insulina).
 
 ## Segurança clínica
 
@@ -298,7 +310,8 @@ arquivos brutos em repositório público.
 
 - **AlphaMissense** (Google DeepMind): escores pré-calculados de dano na proteína,
   usados pelo motor nos critérios PP3/BP4 com os cortes calibrados pelo ClinGen.
-- **Gemini** (`gemini-3.6-flash`, Google): escreve o resumo para o médico; sem chave
+- **Devin** (Cognition) ou **Gemini** (`gemini-3.6-flash`, Google): a DIA, que escreve o
+  resumo para o médico; sem chave
   ou com falha, a API usa texto pronto.
 
 O motor de evidências é feito de regras (ACMG/AMP) e não é um modelo treinado. O
