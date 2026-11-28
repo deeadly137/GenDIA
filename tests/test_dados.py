@@ -60,7 +60,8 @@ class TestPipeline:
         raw = tabela_features.schema.metadata.get(b"mody")
         assert raw is not None
         meta = json.loads(raw.decode("utf-8"))
-        assert meta["origem"] == "data/features_mody.tsv"
+        # o pipeline grava o caminho relativo com o separador do sistema (\ no Windows)
+        assert meta["origem"].replace("\\", "/") == "data/features_mody.tsv"
         assert meta["linhas_origem"] == 3829
         assert meta["linhas_missense"] == 3470
         assert meta["linhas_esperadas"] == 3469

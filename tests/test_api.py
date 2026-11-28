@@ -28,14 +28,23 @@ CLASSES = {"provavelmente_patogenica", "vus_mantida", "provavelmente_benigna"}
 
 
 def test_analisar_variante_conhecida():
-    """GCK p.Ala454Glu existe no TSV com AlphaMissense 0,99 -> provável patogênica."""
+    """GCK p.Ala454Glu (AlphaMissense 0,99, ausente do gnomAD).
+
+    Fallback: provável patogênica. Motor de evidências (src.modelo.prever):
+    PP3_Strong + PM2 = +5 pontos -> vus_mantida por design (sem evidência
+    clínica o motor nunca confirma patogênica), com nota alta.
+    """
     r = cliente.post("/api/analisar", json={"gene": "GCK", "mudanca": "p.Ala454Glu"})
     assert r.status_code == 200, r.text
     corpo = r.json()
     assert set(corpo) == CAMPOS_RESPOSTA
     assert corpo["classe"] in CLASSES
-    assert corpo["classe"] == "provavelmente_patogenica"
     assert 0.0 <= corpo["prob_patogenica"] <= 1.0
+    if r.headers.get("X-Mody-Modelo") == "src.modelo.prever":
+        assert corpo["classe"] == "vus_mantida"
+        assert corpo["prob_patogenica"] >= 0.7  # +5 pontos ACMG normalizados = 0,75
+    else:
+        assert corpo["classe"] == "provavelmente_patogenica"
     assert corpo["sem_abraom"] >= corpo["com_abraom"]  # filtro ABraOM só reduz
     assert corpo["fonte_resumo"] == "texto_pronto"  # sem chave nos testes
     assert corpo["fatores"] and {"nome", "efeito"} <= set(corpo["fatores"][0])
@@ -98,8 +107,13 @@ def test_conduta_segura_nunca_para_insulina():
 
 
 def test_filtro_brasileiro_abraom_reduz_suspeita():
-    """ABCC8 p.Val1572Ile tem ~4,5% no ABraOM: com ABraOM deve ficar <= sem ABraOM."""
-    r = cliente.post("/api/analisar", json={"gene": "ABCC8", "mudanca": "p.Val1572Ile"})
+    """HNF1B p.Ala531Pro: rara no gnomAD (0,0003%), mas 0,17% no ABraOM (4 alelos).
+
+    O filtro brasileiro reduz a suspeita tanto no fallback quanto no motor
+    (no motor, vira BA1 pelo ABraOM). ABCC8 p.Val1572Ile não serve: já é
+    frequente no gnomAD, então o ABraOM não muda o resultado do motor.
+    """
+    r = cliente.post("/api/analisar", json={"gene": "HNF1B", "mudanca": "p.Ala531Pro"})
     assert r.status_code == 200, r.text
     corpo = r.json()
     assert corpo["com_abraom"] < corpo["sem_abraom"]
