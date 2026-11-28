@@ -112,7 +112,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 
 /* ---------- identidade visual (referências: laço lima, creme, título forte, seta) ---------- */
 .eyebrow { display: inline-block; margin: 0 0 1rem; padding: .25rem .8rem; border-radius: 100px; background: var(--cor-eyebrow-fundo); color: var(--cor-eyebrow); font-size: .8rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-.decor { display: none; position: absolute; top: -28%; right: -14%; height: 156%; width: auto; max-width: none; pointer-events: none; z-index: 0; }
+.decor { position: absolute; top: auto; bottom: -2.5rem; right: -2rem; height: 10rem; width: auto; max-width: none; pointer-events: none; z-index: 0; }
 .decor-laco { stroke: var(--cor-decor-laco); }
 .decor-azul { stroke: var(--cor-decor-azul); }
 .decor-mancha { fill: var(--cor-decor-mancha); }
@@ -120,11 +120,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .hero-seta .seta { flex: none; margin-top: .55rem; color: var(--cor-texto-forte); }
 .hero-seta p { margin: 0; font-weight: 700; font-size: 1.05rem; max-width: 30rem; }
 
-.hero { position: relative; overflow: hidden; border-radius: 28px; background: var(--cor-hero-fundo); padding: 2rem 1.25rem; margin-bottom: 2rem; isolation: isolate; }
+.hero { position: relative; overflow: hidden; border-radius: 28px; background: var(--cor-hero-fundo); padding: 2rem 1.25rem 7rem; margin-bottom: 2rem; isolation: isolate; }
 .hero-texto { position: relative; z-index: 1; max-width: 38rem; }
 .hero h1 { font-size: clamp(2.4rem, 8vw, 4rem); line-height: 1.05; margin: 0; }
 .linha-titulo { display: block; }
 
+.login-hero .decor { bottom: -10%; right: -25%; height: 60%; }
 .login-hero { position: relative; overflow: hidden; isolation: isolate; display: grid; gap: 2rem; align-items: center; border-radius: 28px; background: var(--cor-hero-fundo); padding: 1.5rem 1rem; margin: 1rem 0 2rem; }
 .login-apresenta { position: relative; z-index: 1; }
 .wordmark { font-family: var(--fonte-titulo); font-weight: 800; font-size: clamp(3.5rem, 16vw, 6.5rem); line-height: 1; letter-spacing: -.03em; margin: 0 0 1rem; }
@@ -231,13 +232,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 @media (min-width: 600px) {
   main.container-lg { padding-top: 3rem; }
   .login-caixa { padding: 2rem; }
-  .hero { padding: 3rem 2.5rem; }
+  .hero { padding: 3rem 2.5rem 7rem; }
   .login-hero { padding: 2.5rem; }
   .marca { font-size: 1.6rem; }
   .form-analise, .form-laudo, .cartao-resultado { padding: 1.5rem; }
 }
 @media (min-width: 768px) { .col-md-4 { width: 33.333%; } }
-@media (min-width: 900px) { .decor { display: block; } .login-hero { grid-template-columns: 1.1fr 1fr; padding: 3rem 3rem; } .login-caixa { margin: 0 0 0 auto; } }
+@media (min-width: 900px) { .decor, .login-hero .decor { top: -28%; bottom: auto; right: -14%; height: 156%; } .hero { padding-bottom: 3rem; } .login-hero { grid-template-columns: 1.1fr 1fr; padding: 3rem 3rem; } .login-caixa { margin: 0 0 0 auto; } }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
