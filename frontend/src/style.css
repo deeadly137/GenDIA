@@ -226,16 +226,26 @@ html.alto-contraste .br-tag.success, html.alto-contraste .br-message.success { b
 html.alto-contraste .br-tag.success i, html.alto-contraste .br-message.success i { color: #ffe600 !important; }
 html.alto-contraste .prova-escala { border-color: #ffe600; }
 
-/* ===== seletor de doença (lista rolável) ===== */
-.seletor-doenca { margin: 1.5rem 0; }
-.lista-doencas { position: relative; max-height: 15rem; overflow-y: auto; border: 2px solid var(--gb-borda); border-radius: 8px; background: #fff; scroll-snap-type: y proximity; }
-.opcao-doenca { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; align-items: center; width: 100%; text-align: left; padding: .8rem 1rem; background: #fff; border: 0; border-bottom: 1px solid #ddd; font: inherit; color: inherit; cursor: pointer; scroll-snap-align: start; min-height: 44px; }
+/* ===== seletor de doença (botão com seta + pesquisa) ===== */
+.seletor-doenca { margin: 1.5rem 0; position: relative; }
+.gatilho-doenca { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: .75rem 1rem; background: #fff; border: 2px solid var(--gb-azul); border-radius: 8px; font: inherit; color: inherit; cursor: pointer; min-height: 48px; text-align: left; }
+.gatilho-doenca .od-nome { font-weight: 700; margin-right: .5rem; }
+.gatilho-seta { color: var(--gb-azul); transition: transform .15s; }
+.gatilho-doenca[aria-expanded="true"] .gatilho-seta { transform: rotate(180deg); }
+.caixa-doenca { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 4px; background: #fff; border: 2px solid var(--gb-azul); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); overflow: hidden; }
+.busca-doenca { width: 100%; padding: .75rem 1rem; border: 0; border-bottom: 1px solid var(--gb-borda); font: inherit; background: #fff; color: inherit; }
+.lista-doencas { list-style: none; margin: 0; padding: 0; max-height: 15rem; overflow-y: auto; position: relative; }
+.opcao-doenca { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; align-items: center; padding: .7rem 1rem; border-bottom: 1px solid #ddd; cursor: pointer; min-height: 44px; }
 .opcao-doenca:last-child { border-bottom: 0; }
-.opcao-doenca:hover { background: #f1f1f1; }
-.opcao-doenca[aria-checked="true"] { background: var(--lima-claro); box-shadow: inset 6px 0 0 var(--lima-esc); }
+.opcao-doenca.ativa { background: #e6f1fb; }
+.opcao-doenca[aria-selected="true"] { background: var(--lima-claro); box-shadow: inset 6px 0 0 var(--lima-esc); }
+.opcao-doenca[aria-selected="true"].ativa { outline: 2px solid var(--gb-azul); outline-offset: -2px; }
 .od-nome { font-weight: 700; grid-column: 1; } .od-meta { font-size: .85rem; color: #444; grid-column: 1; } .opcao-doenca .br-tag { grid-column: 2; grid-row: 1 / span 2; white-space: nowrap; }
+.opcao-vazia { padding: 1rem; color: #444; }
 .indisponivel .content p { margin-top: .4rem; }
-html.alto-contraste .lista-doencas, html.alto-contraste .opcao-doenca { background: #000; border-color: #ffe600; }
-html.alto-contraste .opcao-doenca[aria-checked="true"] { background: #222; box-shadow: inset 6px 0 0 #ffe600; }
-html.alto-contraste .opcao-doenca:hover { background: #222; }
-html.alto-contraste .od-meta { color: #fff; }
+html.alto-contraste .gatilho-doenca, html.alto-contraste .caixa-doenca, html.alto-contraste .busca-doenca, html.alto-contraste .lista-doencas { background: #000; border-color: #ffe600; }
+html.alto-contraste .gatilho-seta { color: #ffe600; }
+html.alto-contraste .opcao-doenca { border-color: #ffe600; }
+html.alto-contraste .opcao-doenca.ativa { background: #333; }
+html.alto-contraste .opcao-doenca[aria-selected="true"] { background: #222; box-shadow: inset 6px 0 0 #ffe600; }
+html.alto-contraste .od-meta, html.alto-contraste .opcao-vazia { color: #fff; }

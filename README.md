@@ -269,7 +269,7 @@ npm run dev                   # http://localhost:5173, com /api apontando para a
 npm run build                 # gera ../web/dist (rodar antes de cada commit de entrega)
 ```
 
-- `geneticista.html` (conta de laboratório): P1 análise de variante (exemplos de `/api/exemplos` ou gene + mudança) com comparação sem × com ABraOM, quadro "Conduta segura" e resumo para o médico com botão Copiar; P3 fila de VUS (`/api/fila`); laudo formal.
+- `geneticista.html` (conta de laboratório): seletor de doença com pesquisa (botão com seta que abre a lista) (catálogo em `frontend/src/doencas.js`; só MODY está disponível na API, as demais aparecem como "Em breve"); P1 análise de variante (exemplos de `/api/exemplos` ou gene + mudança) com comparação sem × com ABraOM, quadro "Conduta segura" e resumo para o médico com botão Copiar; P3 fila de VUS (`/api/fila`); laudo formal.
 - `clinica.html` (conta de clínica): laudos recebidos com a conduta segura e o resumo para o médico.
 - `home.html`: tela inicial comum às duas contas.
 - Acessibilidade: skip links (Alt+1/2/4), alto contraste (Alt+3), zoom do navegador (Ctrl + / Ctrl -) e VLibras em todas as telas.

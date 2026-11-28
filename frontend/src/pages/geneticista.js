@@ -12,6 +12,8 @@ export function paginaGeneticista() {
   let exemplosCache = null;
   let filaCache = null;
   let doenca = doencaAtual();
+  const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  let sincronizarSeletor = () => {};
 
   raiz.append(
     h('h1', {}, 'Análise de variantes'),
@@ -23,41 +25,100 @@ export function paginaGeneticista() {
     h('div', { id: 'painel-analisar', role: 'tabpanel', 'aria-labelledby': 'aba-analisar' }),
     h('div', { id: 'painel-fila', role: 'tabpanel', 'aria-labelledby': 'aba-fila', hidden: true }));
 
-  /* seletor de doença: lista rolável (radiogroup) com setas do teclado */
+  /* seletor de doença: botão com seta que abre uma caixa com pesquisa (combobox acessível) */
   function seletorDoencas() {
-    const grupo = h('div', { class: 'lista-doencas', role: 'radiogroup', 'aria-labelledby': 'h-doenca', tabindex: '-1' });
-    const opcoes = DOENCAS.map(d => h('button', {
-      type: 'button', class: 'opcao-doenca', role: 'radio', 'data-id': d.id, 'aria-checked': 'false', tabindex: '-1',
-      onclick: () => escolher(d.id),
+    let aberto = false, ativo = -1, visiveis = DOENCAS.slice();
+
+    const valor = h('span', { id: 'gatilho-valor', class: 'gatilho-valor' });
+    const gatilho = h('button', {
+      type: 'button', id: 'gatilho-doenca', class: 'gatilho-doenca', 'aria-haspopup': 'listbox', 'aria-expanded': 'false',
+      'aria-controls': 'caixa-doenca', 'aria-labelledby': 'h-doenca gatilho-valor',
+      onclick: () => (aberto ? fechar(true) : abrir()),
+      onkeydown: ev => { if (ev.key === 'ArrowDown' && !aberto) { ev.preventDefault(); abrir(); } }
+    }, valor, h('i', { class: 'fas fa-chevron-down gatilho-seta', 'aria-hidden': 'true' }));
+
+    const lista = h('ul', { id: 'lista-doencas', class: 'lista-doencas', role: 'listbox', 'aria-label': 'Doenças' });
+    const contagem = h('p', { class: 'sr-only', role: 'status', 'aria-live': 'polite' });
+    const busca = h('input', {
+      type: 'search', id: 'busca-doenca', class: 'busca-doenca', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'lista-doencas',
+      'aria-autocomplete': 'list', 'aria-label': 'Pesquisar doença, gene ou área', placeholder: 'Pesquisar doença, gene ou área', autocomplete: 'off',
+      oninput: () => {
+        const q = semAcento(busca.value.trim());
+        visiveis = DOENCAS.filter(d => semAcento([d.nome, d.area, ...d.genes].join(' ')).includes(q));
+        ativo = visiveis.length ? 0 : -1;
+        desenhar();
+      },
       onkeydown: ev => {
-        const i = DOENCAS.findIndex(x => x.id === d.id);
-        const prox = ev.key === 'ArrowDown' || ev.key === 'ArrowRight' ? i + 1 : ev.key === 'ArrowUp' || ev.key === 'ArrowLeft' ? i - 1 : null;
-        if (prox == null) return;
-        ev.preventDefault();
-        const alvo = DOENCAS[(prox + DOENCAS.length) % DOENCAS.length];
-        escolher(alvo.id); $('[data-id="' + alvo.id + '"]', grupo).focus();
+        const n = visiveis.length;
+        if (ev.key === 'ArrowDown' && n) { ev.preventDefault(); ativo = (ativo + 1) % n; marcarAtivo(); }
+        else if (ev.key === 'ArrowUp' && n) { ev.preventDefault(); ativo = (ativo - 1 + n) % n; marcarAtivo(); }
+        else if (ev.key === 'Home' && n) { ev.preventDefault(); ativo = 0; marcarAtivo(); }
+        else if (ev.key === 'End' && n) { ev.preventDefault(); ativo = n - 1; marcarAtivo(); }
+        else if (ev.key === 'Enter') { ev.preventDefault(); if (ativo >= 0) escolherEFechar(visiveis[ativo].id); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); fechar(true); }
+        else if (ev.key === 'Tab') fechar(false);
       }
-    },
-      h('span', { class: 'od-nome' }, d.nome),
-      h('span', { class: 'od-meta' }, `${d.area} · ${d.genes.join(', ')}`),
-      d.disponivel
-        ? h('span', { class: 'br-tag status success' }, h('i', { class: 'fas fa-check-circle', 'aria-hidden': 'true' }), ' Disponível')
-        : h('span', { class: 'br-tag status info' }, h('i', { class: 'fas fa-clock', 'aria-hidden': 'true' }), ' Em breve')));
-    grupo.append(...opcoes);
-    return h('section', { class: 'seletor-doenca', 'aria-labelledby': 'h-doenca' },
+    });
+    const caixa = h('div', { id: 'caixa-doenca', class: 'caixa-doenca', hidden: true }, busca, lista, contagem);
+    const raizSel = h('section', { class: 'seletor-doenca', 'aria-labelledby': 'h-doenca' },
       h('h2', { id: 'h-doenca', class: 'text-up-02' }, 'Doença em análise'),
-      h('p', { class: 'text-down-01' }, `${DOENCAS.length} doenças. Role a lista para escolher.`),
-      grupo);
+      h('p', { class: 'text-down-01' }, `Clique na seta para escolher ou pesquisar entre ${DOENCAS.length} doenças.`),
+      gatilho, caixa);
+
+    function tagStatus(d) {
+      return d.disponivel
+        ? h('span', { class: 'br-tag status success' }, h('i', { class: 'fas fa-check-circle', 'aria-hidden': 'true' }), ' Disponível')
+        : h('span', { class: 'br-tag status info' }, h('i', { class: 'fas fa-clock', 'aria-hidden': 'true' }), ' Em breve');
+    }
+
+    function desenhar() {
+      lista.replaceChildren(...(visiveis.length
+        ? visiveis.map((d, i) => h('li', {
+            id: 'opc-' + d.id, role: 'option', class: 'opcao-doenca' + (i === ativo ? ' ativa' : ''), 'aria-selected': String(d.id === doenca.id),
+            onmousedown: ev => ev.preventDefault(), // mantém o foco no campo de pesquisa
+            onclick: () => escolherEFechar(d.id)
+          }, h('span', { class: 'od-nome' }, d.nome), h('span', { class: 'od-meta' }, `${d.area} · ${d.genes.join(', ')}`), tagStatus(d)))
+        : [h('li', { class: 'opcao-vazia', role: 'presentation' }, `Nenhuma doença encontrada para “${busca.value.trim()}”.`)]));
+      contagem.textContent = visiveis.length === 1 ? '1 doença encontrada.' : `${visiveis.length} doenças encontradas.`;
+      marcarAtivo();
+    }
+
+    function marcarAtivo() {
+      lista.querySelectorAll('.opcao-doenca').forEach((el, i) => el.classList.toggle('ativa', i === ativo));
+      if (ativo >= 0 && visiveis[ativo]) {
+        busca.setAttribute('aria-activedescendant', 'opc-' + visiveis[ativo].id);
+        const el = lista.children[ativo];
+        if (el) {
+          if (el.offsetTop < lista.scrollTop) lista.scrollTop = el.offsetTop;
+          else if (el.offsetTop + el.offsetHeight > lista.scrollTop + lista.clientHeight) lista.scrollTop = el.offsetTop + el.offsetHeight - lista.clientHeight;
+        }
+      } else busca.removeAttribute('aria-activedescendant');
+    }
+
+    function abrir() {
+      aberto = true;
+      busca.value = ''; visiveis = DOENCAS.slice(); ativo = Math.max(0, visiveis.findIndex(d => d.id === doenca.id));
+      caixa.hidden = false; gatilho.setAttribute('aria-expanded', 'true');
+      lista.style.position = 'relative'; desenhar();
+      busca.focus();
+    }
+    function fechar(devolverFoco) {
+      if (!aberto) return;
+      aberto = false; caixa.hidden = true; gatilho.setAttribute('aria-expanded', 'false');
+      if (devolverFoco) gatilho.focus();
+    }
+    function escolherEFechar(id) { escolher(id); fechar(true); }
+
+    document.addEventListener('mousedown', ev => { if (aberto && !raizSel.contains(ev.target)) fechar(false); });
+
+    sincronizarSeletor = () => {
+      valor.replaceChildren(h('span', { class: 'od-nome' }, doenca.nome), ' ', tagStatus(doenca));
+      if (aberto) desenhar();
+    };
+    return raizSel;
   }
 
-  function marcarSeletor() {
-    document.querySelectorAll('.opcao-doenca').forEach(b => {
-      const sel = b.dataset.id === doenca.id;
-      b.setAttribute('aria-checked', String(sel));
-      b.tabIndex = sel ? 0 : -1;
-      if (sel) { const g = b.parentElement; g.scrollTop = Math.max(0, b.offsetTop - g.clientHeight / 2 + b.offsetHeight / 2); }
-    });
-  }
+  function marcarSeletor() { sincronizarSeletor(); }
 
   function escolher(id) {
     if (id === doenca.id) return;
