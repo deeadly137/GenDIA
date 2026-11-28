@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import os
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -29,6 +29,7 @@ from .dados import (
     normalizar_mudanca,
     para_float,
 )
+from .auth import exigir, router as router_auth
 from .fila import montar_fila
 from src.dados.escopo import mudanca_missense
 from .resumo import CONDUCTA_SEGURA, gerar_resumo
@@ -139,6 +140,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(router_auth)
 
 
 def _relatorio_geneticista(gene: str, mudanca: str, resultado: dict) -> str:
@@ -173,7 +175,7 @@ def _relatorio_geneticista(gene: str, mudanca: str, resultado: dict) -> str:
     )
 
 
-@app.post("/api/analisar", response_model=RespostaAnalisar)
+@app.post("/api/analisar", response_model=RespostaAnalisar, dependencies=[Depends(exigir("laboratorio"))])
 def analisar(pedido: PedidoAnalisar, response: Response) -> RespostaAnalisar:
     gene = pedido.gene.strip().upper()
     if not gene:
@@ -250,7 +252,7 @@ def _normalizar_exemplos(casos: list) -> list:
     return normalizados
 
 
-@app.get("/api/exemplos")
+@app.get("/api/exemplos", dependencies=[Depends(exigir("laboratorio"))])
 def exemplos() -> dict:
     """Lê exemplos/casos.json quando existir; fallback seguro interno caso contrário."""
     if os.path.isfile(ARQ_EXEMPLOS):
@@ -307,7 +309,7 @@ def metricas() -> dict:
     }
 
 
-@app.get("/api/fila", response_model=RespostaFila)
+@app.get("/api/fila", response_model=RespostaFila, dependencies=[Depends(exigir("laboratorio"))])
 def fila(
     response: Response,
     limite: int | None = Query(
