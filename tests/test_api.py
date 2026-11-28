@@ -84,6 +84,11 @@ def test_analisar_variante_inexistente():
     r2 = _analisar("BRCA1", "p.Arg43His")
     assert r2.status_code == 404
     assert "não faz parte" in r2.json()["detail"]
+    # a mensagem não expõe pastas da máquina
+    assert "/" not in r.json()["detail"].split("base local")[-1]
+    # gene vazio é erro de entrada (422), não "não encontrado"
+    r3 = _analisar("  ", "p.Arg43His")
+    assert r3.status_code == 422
 
 
 def test_escopo_rejeita_variantes_nao_missense_e_formato_invalido():

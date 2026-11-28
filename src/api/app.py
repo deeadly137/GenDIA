@@ -22,7 +22,6 @@ from typing import Literal, Optional
 
 from .adaptador import analisar as analisar_modelo
 from .dados import (
-    ARQ_TSV,
     GENES_MODY,
     RAIZ,
     VarianteAmbiguaError,
@@ -177,6 +176,8 @@ def _relatorio_geneticista(gene: str, mudanca: str, resultado: dict) -> str:
 @app.post("/api/analisar", response_model=RespostaAnalisar)
 def analisar(pedido: PedidoAnalisar, response: Response) -> RespostaAnalisar:
     gene = pedido.gene.strip().upper()
+    if not gene:
+        raise HTTPException(status_code=422, detail="Informe o gene (ex.: GCK).")
     if gene not in GENES_MODY:
         raise HTTPException(
             status_code=404,
@@ -199,7 +200,7 @@ def analisar(pedido: PedidoAnalisar, response: Response) -> RespostaAnalisar:
         mudanca_pedida = pedido.mudanca.strip()
         raise HTTPException(
             status_code=404,
-            detail=f"Variante {gene} {mudanca_pedida} não encontrada na base local ({ARQ_TSV}).",
+            detail=f"Variante {gene} {mudanca_pedida} não encontrada na base local de variantes MODY.",
         )
 
     resultado = analisar_modelo(linha)
