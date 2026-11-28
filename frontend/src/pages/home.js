@@ -1,5 +1,4 @@
 import { doencaPorId } from '../doencas.js';
-import { laco, seta } from './decor.js';
 import * as api from '../api.js';
 import { h, $, fmtData, requireRole, exames, ACCOUNTS, classeTag, classeDecidida, statusTag } from '../lib.js';
 
@@ -35,18 +34,6 @@ function tabela(titulo, itens, vazio, clinica) {
   return sec;
 }
 
-/* bloco de destaque só da clínica; a Home do laboratório vai direto aos números */
-function heroClinica() {
-  return h('section', { class: 'hero', 'aria-labelledby': 'h-hero' },
-    laco(),
-    h('div', { class: 'hero-texto' },
-      h('p', { class: 'eyebrow' }, 'Hack IA Brasil 2026'),
-      h('h1', { id: 'h-hero' }, h('span', { class: 'sr-only' }, 'Início: '),
-        ['Receba.', 'Entenda.', 'Acompanhe.'].map(t => h('span', { class: 'linha-titulo' }, t))),
-      h('div', { class: 'hero-seta' }, seta(), h('p', {},
-        'Acompanhe as variantes enviadas e receba os laudos formais com o resumo para o médico que acompanha o paciente.'))));
-}
-
 export function paginaHome() {
   const s = requireRole(); if (!s) return;
   const raiz = $('#home-conteudo');
@@ -62,7 +49,7 @@ export function paginaHome() {
     const concluidos = todos.filter(e => e.status === 'concluido');
     const naoLidos = concluidos.filter(e => !e.lido);
     raiz.replaceChildren(
-      clinica ? heroClinica() : h('h1', {}, 'Início'),
+      h('h1', {}, 'Início'),
       h('div', { class: 'row mt-4' },
         !clinica && cartao('fa-vial', 'Exames ativos para decisão', ativos.length, 'Analisados, aguardando a sua decisão e o seu laudo.', destino, 'Abrir análises', true),
         cartao('fa-check-double', clinica ? 'Laudos recebidos' : 'Exames concluídos', concluidos.length, clinica ? 'Laudos formais enviados à sua clínica.' : 'Com laudo formal enviado.', null, null, !clinica),
