@@ -5,6 +5,7 @@
 :root {
   /* ---------- primitivas ---------- */
   --azul-50: #e6f1fb;
+  --azul-200: #8cc3f0;
   --azul-500: #1769b5;
   --azul-700: #0e4a82;
   --azul-900: #0a2f55;
@@ -116,7 +117,7 @@
 
   /* decoração (formas orgânicas das referências visuais; sempre aria-hidden, nunca carregam informação) */
   --cor-hero-fundo: var(--creme-100);
-  --cor-decor-laco: var(--lima-600);
+  --cor-decor-laco: var(--azul-200);
   --cor-decor-azul: var(--azul-500);
   --cor-decor-mancha: var(--amarelo-400);
   --cor-eyebrow: var(--azul-700);

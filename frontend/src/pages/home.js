@@ -1,5 +1,5 @@
 import { doencaPorId } from '../doencas.js';
-import { laco, listras, seta } from './decor.js';
+import { laco, seta } from './decor.js';
 import { h, $, fmtData, requireRole, exames, ACCOUNTS, classeTag, classeDecidida, statusTag } from '../lib.js';
 
 function cartao(icone, titulo, valor, desc, href, rotuloLink) {
@@ -49,7 +49,7 @@ export function paginaHome() {
     const novos = clinica ? concluidos.filter(e => !e.lido) : ativos;
     raiz.replaceChildren(
       h('section', { class: 'hero', 'aria-labelledby': 'h-hero' },
-        laco(), listras(),
+        laco(),
         h('div', { class: 'hero-texto' },
           h('p', { class: 'eyebrow' }, 'Hack IA Brasil 2026'),
           h('h1', { id: 'h-hero' }, h('span', { class: 'sr-only' }, 'Início: '),
