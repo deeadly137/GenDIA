@@ -70,46 +70,55 @@ projeto). Nenhuma base externa é baixada: os dados já estão em `data/`.
 Envio:
 
 ```json
-{"gene": "GCK", "mudanca": "p.Ala454Glu"}
+{"gene": "HNF1B", "mudanca": "p.Ala531Pro"}
 ```
 
-Resposta (campos exatos do contrato):
+Exemplo do contrato baseado no fallback, com listas e textos abreviados:
 
 ```json
 {
-  "prob_patogenica": 0.9929,
-  "classe": "provavelmente_patogenica",
-  "sem_abraom": 0.9929,
-  "com_abraom": 0.9929,
-  "fatores": [
-    {"nome": "AlphaMissense", "efeito": "0.99 — alta probabilidade de dano na proteína (aumenta a suspeita)"}
+  "classe": "provavelmente_benigna",
+  "criterios": [
+    {"codigo": "BA1_AbraOM", "forca": -8, "motivo": "Frequente no genoma brasileiro: evidência forte de benignidade."}
   ],
-  "resumo_medico": "...",
+  "pontos": -8,
+  "escore": 0.1,
+  "escala": "pontos normalizados (0,5 = neutro); não é probabilidade calibrada",
+  "sem_abraom": 0.5,
+  "com_abraom": 0.1,
+  "prioridade_reanalise": 0,
+  "mudou_com_abraom": true,
+  "relatorio_geneticista": "Triagem ACMG/AMP de apoio (não é laudo) — ...",
+  "relatorio_medico": "Variante HNF1B p.Ala531Pro: ...",
+  "fonte_relatorio": "texto_pronto",
+  "prob_patogenica": null,
+  "fatores": [],
+  "resumo_medico": "Variante HNF1B p.Ala531Pro: ...",
   "conduta_segura": "Não interrompa, reduza nem ajuste a insulina por causa deste resultado. ...",
   "fonte_resumo": "texto_pronto"
 }
 ```
 
 - `classe`: `provavelmente_patogenica` | `vus_mantida` | `provavelmente_benigna`.
-- `sem_abraom` / `com_abraom`: pontuação sem e com o filtro de frequência
-  brasileira (ABraOM); `prob_patogenica` é a final (com ABraOM).
-- `fonte_resumo`: `gemini` | `texto_pronto`.
-- Cabeçalho `X-Mody-Modelo` da resposta identifica a origem do modelo:
-  `src.modelo.prever` (modelo real) ou `fallback_interno` (heurístico).
-- Variante não encontrada na base -> `404` com mensagem explícita.
-- Mudança malformada ou fora do escopo missense -> `422`.
-- Se o mesmo par gene/mudança tiver vários registros nucleotídicos, a API retorna
-  `409`; envie o campo opcional `variante_id` para escolher sem ambiguidade.
+- `escore` é a normalização dos pontos de evidência, **não uma probabilidade**.
+  `sem_abraom` e `com_abraom` comparam o resultado sem e com o filtro brasileiro.
+- `criterios`, `pontos`, `prioridade_reanalise` e `mudou_com_abraom` tornam a
+  triagem auditável; os relatórios servem ao geneticista e ao médico assistente.
+- `prob_patogenica` permanece opcional e nulo por compatibilidade com a tela;
+  `fatores`, `resumo_medico` e `fonte_resumo` são aliases de compatibilidade.
+- `fonte_relatorio`: `gemini` | `texto_pronto`.
+- Cabeçalho `X-Mody-Modelo`: `src.modelo.prever` ou `fallback_interno`.
+- Variante não encontrada -> `404`; mudança inválida/fora do escopo -> `422`.
+  Em duplicatas nucleotídicas, envie `variante_id` para evitar `409`.
 
-Exemplos reais para testar (existem em `data/features_mody.tsv`):
-- `GCK p.Ala454Glu` — AlphaMissense 0,99, provável patogênica.
-- `ABCC8 p.Ala1369Ser` — 64,7% no gnomAD, provável benigna.
-- `ABCC8 p.Val1572Ile` — presente no ABraOM (4,5% dos brasileiros), mostra o
-  efeito do filtro brasileiro (`com_abraom` < `sem_abraom`).
+Exemplos reais:
+- `GCK p.Ala454Glu` — forte suspeita computacional, mas permanece VUS sem evidência clínica.
+- `ABCC8 p.Ala1369Ser` — 64,7% no gnomAD, provavelmente benigna.
+- `HNF1B p.Ala531Pro` — VUS sem ABraOM e provavelmente benigna com ABraOM.
 
 ```bash
 curl -s localhost:8000/api/analisar -H 'content-type: application/json' \
-  -d '{"gene":"GCK","mudanca":"p.Ala454Glu"}'
+  -d '{"gene":"HNF1B","mudanca":"p.Ala531Pro"}'
 ```
 
 ### `GET /api/exemplos`
@@ -124,28 +133,68 @@ Lê métricas reais do modelo (`src/modelo/metricas.json`, `data/metricas.json`
 ou `metricas.json` na raiz, nessa ordem). Sem arquivo, responde
 `{"disponivel": false, "mensagem": "..."}` — **nunca inventa valores**.
 
+### `GET /api/fila`
+
+Fila de VUS/conflitantes ordenada por `prioridade_reanalise`. Parâmetro
+opcional `limite` (inteiro >= 1); sem ele, devolve a fila inteira.
+
+Resposta real com fallback, em uma execução local (o tempo varia por máquina):
+
+```json
+{
+  "fonte_modelo": "fallback_interno",
+  "escopo": "VUS/conflitantes sem rótulo: rotulo vazio e classe ClinVar 'Uncertain significance*' ou 'Conflicting*'",
+  "n_variantes": 2441,
+  "itens_retornados": 1,
+  "ordenacao": "prioridade_reanalise decrescente; empates por gene, mudanca e variante_id",
+  "tempo_total_ms": 36.761,
+  "tempo_medio_por_variante_ms": 0.01506,
+  "fila": [
+    {
+      "posicao": 1,
+      "variante_id": "11-17395664-C-A",
+      "gene": "ABCC8",
+      "mudanca": "p.Arg1418Leu",
+      "classe": "vus_mantida",
+      "pontos": 3,
+      "escore": 0.65,
+      "prioridade_reanalise": 80,
+      "mudou_com_abraom": false
+    }
+  ]
+}
+```
+
+- Com o motor de Alane, a rota usa `avaliar_lote`; sem ele, usa o fallback.
+- `fonte_modelo` e `X-Mody-Modelo` identificam `src.modelo.motor` ou
+  `fallback_interno`; a migração é automática, sem reiniciar a aplicação.
+- `n_variantes` é o total analisado; `itens_retornados` respeita `limite`.
+- `tempo_total_ms` mede avaliação e ordenação; a tabela fica em cache.
+- `limite` inválido -> `422`; fila vazia -> `200` com `n_variantes: 0`.
+
 ## Arquitetura e contratos
 
 ```
 run.sh              -> um comando: ambiente local (.venv) + API na porta 8000
 requirements.txt    -> dependências (instaladas só no .venv do projeto)
 src/api/            -> API (Gustavo)
-  app.py            -> rotas /api/analisar, /api/exemplos, /api/metricas; serve web/dist
+  app.py            -> rotas /api/analisar, /api/exemplos, /api/metricas, /api/fila;
+                       serve web/dist (documentado) ou frontend/dist
   dados.py          -> localiza variante por gene+mudanca_proteina em data/features.parquet
                        (se houver) ou data/features_mody.tsv; índice em memória
   adaptador.py      -> consome src/modelo/prever.py quando existir; senão fallback interno
   modelo_fallback.py-> heurística identificada (AlphaMissense + frequência gnomAD/ABraOM)
+  fila.py           -> escopo VUS, pontuação em lote, prioridade e tempo medido
   resumo.py         -> resumo médico: Gemini (gemini-3.6-flash) com fallback texto_pronto
-src/modelo/         -> modelo real (Alane) — contrato:
-                       prever(linha_features: dict) -> {prob, classe, fatores}
-                       (opcionalmente sem_abraom/com_abraom; se não vierem,
-                       o adaptador chama prever duas vezes: com e sem af_abraom)
-src/dados/          -> pipelines de dados (outro agente)
-exemplos/           -> casos.json (outro agente; a API só lê)
-web/                -> frontend (Laura); a API serve web/dist se existir
-tests/test_api.py   -> 12 testes automáticos da API (sem chave do Gemini)
+src/modelo/         -> motor real (Alane): prever(), avaliar() e avaliar_lote();
+                       escore normalizado, critérios e prioridade de reanálise
+src/dados/          -> pipeline, validação e enriquecimento AC/AN (Gustavo)
+exemplos/           -> casos.json (a API só lê)
+frontend/           -> código da interface (Laura); o Vite gera o build em web/dist
+web/dist/           -> build versionado; a API o serve sem exigir Node nos jurados
+tests/test_api.py   -> 22 testes automáticos da API (sem chave do Gemini)
 data/features_mody.tsv -> fonte original com 3.829 linhas
-data/features.parquet  -> 3.469 missense com IDs válidos, sem imputação
+data/features.parquet  -> 3.469 missense válidas, com AC/AN e sem imputação
 data/quarentena.tsv    -> 359 não missense + 1 ID inválido, com motivo
 ```
 
@@ -183,21 +232,27 @@ arquivos brutos em repositório público.
 
 ## Estado atual / pendências
 
-- [x] FastAPI na porta 8000 com os 3 endpoints e contratos fixos.
+- [x] FastAPI na porta 8000 com os 4 endpoints e contratos fixos.
 - [x] Fallback interno identificado + integração pronta para `src/modelo/prever.py`.
-- [x] 32 testes automáticos de API e dados (`./run.sh teste`).
-- [ ] `src/modelo/prever.py` (Alane) — ao entrar, `X-Mody-Modelo` passa a
-  indicar `src.modelo.prever` e as métricas reais podem ser publicadas em
-  `GET /api/metricas`.
+- [x] 44 testes automáticos de API e dados (`./run.sh teste`).
+- [x] Dados com `ac_gnomad`, `an_gnomad`, `ac_abraom` e `an_abraom`;
+  19 variantes `p.Met1` documentadas na quarentena.
+- [x] `GET /api/fila` — VUS/conflitantes ordenadas por prioridade, tempo medido
+  e migração automática para `src.modelo.motor.avaliar_lote`.
+- [ ] `src/modelo/prever.py` (Alane) — ao entrar, `X-Mody-Modelo` e
+  `fonte_modelo` da fila passam a indicar `src.modelo.prever` e as métricas
+  reais podem ser publicadas em `GET /api/metricas`.
 - [x] `exemplos/casos.json` — 8 casos reais VUS/conflitantes com ABraOM, analisáveis pela API.
 - [ ] `web/dist` (Laura) — servido automaticamente quando a pasta existir.
-  **Atenção:** a interface está sendo feita em `frontend/`; alinhar a pasta
-  (código ou nome) antes da integração.
+  A API serve o primeiro que existir: `web/dist` (documentado, prioridade) ou
+  `frontend/dist` (convenção Vite da interface em `frontend/`), sem duplicar
+  arquivos; a rota `/` entrega o `index.html` do SPA quando houver build e o
+  JSON de status quando não houver.
 - [ ] Motor de evidências sem treino (ACMG + AlphaMissense + gnomAD/ABraOM) em
-  `src/modelo/` e rota `GET /api/fila` (fila inteira de VUS ordenada por
-  prioridade, com tempo medido).
+  `src/modelo/` — a fila já usa o motor atual (fallback) e migra sozinha.
 
 ## Ferramentas de IA usadas no desenvolvimento
 
 GLM-5.3, Kimi K2.7 Code, DeepSeek V4.1 Flash, Devin, Claude (agentes do
-OpenBot) e Gemini (no produto). *Lista final a confirmar pela equipe.*
+OpenBot), Gemini (resumos no produto), AlphaMissense e ESM-2 (escores de
+variantes). *Lista final a confirmar pela equipe.*

@@ -19,7 +19,8 @@ import pyarrow as pa
 import pyarrow.csv as pa_csv
 import pyarrow.parquet as pq
 
-from .escopo import mudanca_missense, variante_id_valido
+from .enriquecimento import enriquecer_contagens
+from .escopo import motivo_exclusao, mudanca_missense, variante_id_valido
 
 
 # Diretórios relativos à raiz do repositório
@@ -50,7 +51,16 @@ COLUNAS_AUXILIARES = [
     "clinvar_variation_id",
 ]
 
+# Colunas derivadas de bases externas (quando disponíveis)
+COLUNAS_DERIVADAS = [
+    "ac_gnomad",
+    "an_gnomad",
+    "ac_abraom",
+    "an_abraom",
+]
+
 COLUNAS_ESPERADAS = COLUNAS_CONTRATUAIS + COLUNAS_AUXILIARES
+COLUNAS_PARQUET = COLUNAS_CONTRATUAIS + COLUNAS_AUXILIARES + COLUNAS_DERIVADAS
 
 GENES_PERMITIDOS = {
     "GCK",
@@ -78,6 +88,10 @@ PARQUET_SCHEMA = pa.schema(
         pa.field("classe_clinvar", pa.string(), nullable=False),
         pa.field("af_gnomad_amr", pa.float64(), nullable=True),
         pa.field("clinvar_variation_id", pa.int64(), nullable=False),
+        pa.field("ac_gnomad", pa.int64(), nullable=True),
+        pa.field("an_gnomad", pa.int64(), nullable=True),
+        pa.field("ac_abraom", pa.int64(), nullable=True),
+        pa.field("an_abraom", pa.int64(), nullable=True),
     ]
 )
 
@@ -124,10 +138,13 @@ def _normalizar_colunas(tabela: pa.Table) -> pa.Table:
     if extras:
         tabela = tabela.drop(list(extras))
 
-    # Reordenar
+    # Reordenar colunas conhecidas do TSV
     tabela = tabela.select(COLUNAS_ESPERADAS)
-    # Casting seguro para o schema final
-    tabela = tabela.cast(PARQUET_SCHEMA)
+    # Casting seguro para o schema parcial (sem colunas derivadas)
+    schema_parcial = pa.schema([
+        PARQUET_SCHEMA.field(c) for c in COLUNAS_ESPERADAS
+    ])
+    tabela = tabela.cast(schema_parcial)
     return tabela
 
 
@@ -137,7 +154,7 @@ def _filtrar_escopo(tabela: pa.Table, caminho_quarentena: Path) -> pa.Table:
     for indice, linha in enumerate(tabela.to_pylist()):
         if not mudanca_missense(linha["mudanca_proteina"]):
             remover.append(indice)
-            motivos.append("fora_do_escopo_nao_missense")
+            motivos.append(motivo_exclusao(linha["mudanca_proteina"], linha["variante_id"]))
         elif not variante_id_valido(linha["variante_id"]):
             remover.append(indice)
             motivos.append("variante_id_invalido")
@@ -156,7 +173,7 @@ def _filtrar_escopo(tabela: pa.Table, caminho_quarentena: Path) -> pa.Table:
 
 def _metadados_rastreabilidade() -> dict[str, Any]:
     return {
-        "origem": str(TSV_PATH.relative_to(REPO_ROOT)),
+        "origem": TSV_PATH.relative_to(REPO_ROOT).as_posix(),
         "data_geracao": datetime.now(timezone.utc).isoformat(),
         "linhas_origem": LINHAS_ORIGEM,
         "linhas_missense": LINHAS_MISSENSE,
@@ -166,6 +183,12 @@ def _metadados_rastreabilidade() -> dict[str, Any]:
         "genes_permitidos": sorted(GENES_PERMITIDOS),
         "colunas_contratuais": COLUNAS_CONTRATUAIS,
         "colunas_auxiliares": COLUNAS_AUXILIARES,
+        "colunas_derivadas": COLUNAS_DERIVADAS,
+        "colunas_derivadas_status": "populado_por_join",
+        "fontes_contagens": {
+            "gnomad": "/home/deadly/OpenBot/Downloads/gnomad_genes.tsv",
+            "abraom": "/home/deadly/OpenBot/Downloads/abraom_genes.tsv",
+        },
     }
 
 
@@ -190,6 +213,10 @@ def executar_pipeline(
     tabela = ler_tsv(entrada)
     tabela = _normalizar_colunas(tabela)
     tabela = _filtrar_escopo(tabela, saida.parent / "quarentena.tsv")
+    tabela = enriquecer_contagens(tabela)
+
+    # Garantir ordem final e schema completo
+    tabela = tabela.select(COLUNAS_PARQUET).cast(PARQUET_SCHEMA)
 
     if validar:
         from src.dados.validacao import validar_features

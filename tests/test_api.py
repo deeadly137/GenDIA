@@ -1,6 +1,9 @@
 """Testes automáticos da API MODY (Gustavo).
 
 Não exigem chave do Gemini: o resumo cai no texto pronto.
+Não exigem src/modelo: quando o motor real existe, os testes de integração
+forçam a fonte via monkeypatch; as asserções de comportamento são válidas
+para o motor e para o fallback interno.
 Rodar: .venv/bin/python -m pytest tests/ -q   (ou ./run.sh teste)
 """
 from __future__ import annotations
@@ -20,34 +23,65 @@ from src.api.app import app  # noqa: E402
 
 cliente = TestClient(app)
 
-CAMPOS_RESPOSTA = {
-    "prob_patogenica", "classe", "sem_abraom", "com_abraom", "fatores",
-    "resumo_medico", "conduta_segura", "fonte_resumo",
-}
 CLASSES = {"provavelmente_patogenica", "vus_mantida", "provavelmente_benigna"}
+CAMPOS_RESPOSTA = {
+    "classe", "criterios", "pontos", "escore", "escala", "sem_abraom",
+    "com_abraom", "prioridade_reanalise", "mudou_com_abraom",
+    "relatorio_geneticista", "relatorio_medico", "fonte_relatorio",
+    # compatibilidade com a tela atual
+    "prob_patogenica", "fatores", "resumo_medico", "conduta_segura", "fonte_resumo",
+}
+CAMPOS_FILA = {
+    "fonte_modelo", "escopo", "n_variantes", "itens_retornados", "ordenacao",
+    "tempo_total_ms", "tempo_medio_por_variante_ms", "fila",
+}
+CAMPOS_ITEM = {
+    "posicao", "variante_id", "gene", "mudanca", "classe", "pontos", "escore",
+    "prioridade_reanalise", "mudou_com_abraom",
+}
+
+
+def _analisar(gene: str, mudanca: str, **extra):
+    return cliente.post(
+        "/api/analisar", json={"gene": gene, "mudanca": mudanca, **extra}
+    )
 
 
 def test_analisar_variante_conhecida():
-    """GCK p.Ala454Glu existe no TSV com AlphaMissense 0,99 -> provável patogênica."""
-    r = cliente.post("/api/analisar", json={"gene": "GCK", "mudanca": "p.Ala454Glu"})
+    """GCK p.Ala454Glu: AlphaMissense 0,99, rara no gnomAD — segue VUS
+    (computação + frequência não fecham patogenicidade)."""
+    r = _analisar("GCK", "p.Ala454Glu")
     assert r.status_code == 200, r.text
     corpo = r.json()
     assert set(corpo) == CAMPOS_RESPOSTA
-    assert corpo["classe"] in CLASSES
-    assert corpo["classe"] == "provavelmente_patogenica"
-    assert 0.0 <= corpo["prob_patogenica"] <= 1.0
-    assert corpo["sem_abraom"] >= corpo["com_abraom"]  # filtro ABraOM só reduz
-    assert corpo["fonte_resumo"] == "texto_pronto"  # sem chave nos testes
+    assert corpo["classe"] == "vus_mantida"  # motor e fallback concordam
+    assert corpo["prob_patogenica"] is None  # escore não é probabilidade
+    assert 0.0 <= corpo["escore"] <= 1.0
+    assert "não é probabilidade calibrada" in corpo["escala"]
+    assert corpo["criterios"] and {"codigo", "forca", "motivo"} <= set(corpo["criterios"][0])
+    assert corpo["pontos"] > 0  # PP3 e PM2 somam pontos
+    assert 0 <= corpo["prioridade_reanalise"] <= 100
+    assert corpo["prioridade_reanalise"] > 0  # VUS com suspeita alta de reanálise
+    assert corpo["mudou_com_abraom"] is False  # sem registro no ABraOM
+    assert corpo["sem_abraom"] == corpo["com_abraom"]
     assert corpo["fatores"] and {"nome", "efeito"} <= set(corpo["fatores"][0])
+    assert corpo["relatorio_geneticista"] and "Critérios" in corpo["relatorio_geneticista"]
+    assert corpo["relatorio_medico"] == corpo["resumo_medico"]
+    assert corpo["fonte_relatorio"] == corpo["fonte_resumo"] == "texto_pronto"
+    assert "não interrompa" in corpo["conduta_segura"].lower()
+    # o escore não é apresentado como probabilidade: a frase antiga some e o
+    # aviso de escala permanece
+    assert "probabilidade estimada" not in corpo["relatorio_medico"]
+    assert "não é probabilidade calibrada" in corpo["relatorio_medico"]
 
 
 def test_analisar_variante_inexistente():
     # p.Arg43His existe de verdade na base; usamos uma variante que não existe.
-    r = cliente.post("/api/analisar", json={"gene": "GCK", "mudanca": "p.Ala999Gly"})
+    r = _analisar("GCK", "p.Ala999Gly")
     assert r.status_code == 404
     assert "não encontrada" in r.json()["detail"]
     # gene fora dos 7 genes de MODY também é 404, com mensagem explícita
-    r2 = cliente.post("/api/analisar", json={"gene": "BRCA1", "mudanca": "p.Arg43His"})
+    r2 = _analisar("BRCA1", "p.Arg43His")
     assert r2.status_code == 404
     assert "não faz parte" in r2.json()["detail"]
 
@@ -59,7 +93,7 @@ def test_escopo_rejeita_variantes_nao_missense_e_formato_invalido():
         ("HNF1B", "p.Ter466Cys"),
         ("GCK", "R43H"),
     ):
-        r = cliente.post("/api/analisar", json={"gene": gene, "mudanca": mudanca})
+        r = _analisar(gene, mudanca)
         assert r.status_code == 422, (mudanca, r.text)
 
 
@@ -81,7 +115,7 @@ def test_analisar_corpo_invalido():
 
 
 def test_conduta_segura_nunca_para_insulina():
-    r = cliente.post("/api/analisar", json={"gene": "GCK", "mudanca": "p.Ala454Glu"})
+    r = _analisar("GCK", "p.Ala454Glu")
     assert r.status_code == 200
     conduta = r.json()["conduta_segura"].lower()
     # nunca recomenda interromper/reduzir/parar insulina...
@@ -97,22 +131,38 @@ def test_conduta_segura_nunca_para_insulina():
     assert "não define diagnóstico" in conduta
 
 
-def test_filtro_brasileiro_abraom_reduz_suspeita():
-    """ABCC8 p.Val1572Ile tem ~4,5% no ABraOM: com ABraOM deve ficar <= sem ABraOM."""
-    r = cliente.post("/api/analisar", json={"gene": "ABCC8", "mudanca": "p.Val1572Ile"})
-    assert r.status_code == 200, r.text
-    corpo = r.json()
-    assert corpo["com_abraom"] < corpo["sem_abraom"]
-    assert corpo["classe"] in CLASSES
-
-
-def test_variante_muito_frequente_e_benigna():
-    """ABCC8 p.Ala1369Ser: 64,7% no gnomAD -> provavelmente benigna."""
-    r = cliente.post("/api/analisar", json={"gene": "ABCC8", "mudanca": "p.Ala1369Ser"})
+def test_hnf1b_ala531pro_muda_com_abraom():
+    """Caso real do filtro brasileiro: sem ABraOM fica VUS; com ABraOM (BA1)
+    vira provavelmente benigna. Motor e fallback concordam."""
+    r = _analisar("HNF1B", "p.Ala531Pro")
     assert r.status_code == 200, r.text
     corpo = r.json()
     assert corpo["classe"] == "provavelmente_benigna"
-    assert corpo["prob_patogenica"] <= 0.05
+    assert corpo["mudou_com_abraom"] is True
+    assert corpo["com_abraom"] < corpo["sem_abraom"]
+    assert corpo["prioridade_reanalise"] == 0  # benigna não entra na fila
+
+
+def test_variante_muito_frequente_e_benigna():
+    """ABCC8 p.Ala1369Ser: 64,7% no gnomAD -> BA1 -> provavelmente benigna."""
+    r = _analisar("ABCC8", "p.Ala1369Ser")
+    assert r.status_code == 200, r.text
+    corpo = r.json()
+    assert corpo["classe"] == "provavelmente_benigna"
+    assert corpo["com_abraom"] <= 0.1
+    assert corpo["prioridade_reanalise"] == 0
+    ba1 = [c for c in corpo["criterios"] if c["codigo"] == "BA1"]
+    assert ba1 and ba1[0]["forca"] == -8
+
+
+def test_variante_frequente_com_abraom_confirma_benigna():
+    """ABCC8 p.Val1572Ile: 5,75% no gnomAD -> benigna; ABraOM reforça."""
+    r = _analisar("ABCC8", "p.Val1572Ile")
+    assert r.status_code == 200, r.text
+    corpo = r.json()
+    assert corpo["classe"] == "provavelmente_benigna"
+    # o filtro ABraOM só pode reduzir o escore (nunca aumentar)
+    assert corpo["com_abraom"] <= corpo["sem_abraom"]
 
 
 def test_exemplos():
@@ -140,7 +190,8 @@ def test_exemplos():
         app_mod.ARQ_EXEMPLOS = antigo
 
 
-def test_integracao_modelo_real_aceita_efeito_numerico(monkeypatch):
+def test_integracao_modelo_real_contrato_antigo(monkeypatch):
+    """Contrato antigo (só prob/classe/fatores) continua funcionando."""
     from src.api import adaptador
 
     def prever_fake(_linha):
@@ -151,9 +202,52 @@ def test_integracao_modelo_real_aceita_efeito_numerico(monkeypatch):
         }
 
     monkeypatch.setattr(adaptador, "_importar_prever", lambda: prever_fake)
-    r = cliente.post("/api/analisar", json={"gene": "GCK", "mudanca": "p.Ala454Glu"})
+    r = _analisar("GCK", "p.Ala454Glu")
     assert r.status_code == 200, r.text
-    assert r.json()["fatores"][0]["efeito"] == 0.32
+    corpo = r.json()
+    assert corpo["fatores"][0]["efeito"] == 0.32
+    assert r.headers["X-Mody-Modelo"] == "src.modelo.prever"
+    assert corpo["classe"] == "provavelmente_patogenica"
+    # o que o contrato antigo não traz ganha padrão conservador
+    assert corpo["criterios"] == []
+    assert corpo["mudou_com_abraom"] is False
+    assert 0 <= corpo["prioridade_reanalise"] <= 100
+
+
+def test_integracao_modelo_real_contrato_novo(monkeypatch):
+    """Contrato novo do motor (criterios, pontos, prioridade, mudou_com_abraom)."""
+    from src.api import adaptador
+
+    def prever_fake(_linha):
+        return {
+            "prob": 0.1,
+            "sem_abraom": 0.5,
+            "com_abraom": 0.1,
+            "classe": "provavelmente_benigna",
+            "fatores": [{"nome": "BA1_AbraOM", "efeito": "-8 pontos"}],
+            "criterios": [
+                {"codigo": "BA1_AbraOM", "forca": -8, "motivo": "frequente no Brasil"}
+            ],
+            "pontos": -8,
+            "prioridade_reanalise": 0,
+            "mudou_com_abraom": True,
+            "classe_sem_abraom": "vus_mantida",
+            "escala": "pontos ACMG normalizados (0,5 = neutro); não é probabilidade calibrada",
+        }
+
+    monkeypatch.setattr(adaptador, "_importar_prever", lambda: prever_fake)
+    r = _analisar("HNF1B", "p.Ala531Pro")
+    assert r.status_code == 200, r.text
+    corpo = r.json()
+    assert corpo["fonte_relatorio"] == "texto_pronto"
+    assert corpo["classe"] == "provavelmente_benigna"
+    assert corpo["pontos"] == -8
+    assert corpo["escore"] == 0.1
+    assert corpo["sem_abraom"] == 0.5 and corpo["com_abraom"] == 0.1
+    assert corpo["prioridade_reanalise"] == 0
+    assert corpo["mudou_com_abraom"] is True
+    assert corpo["criterios"][0]["codigo"] == "BA1_AbraOM"
+    assert "mudou a classe" in corpo["relatorio_geneticista"]
     assert r.headers["X-Mody-Modelo"] == "src.modelo.prever"
 
 
@@ -164,10 +258,7 @@ def test_todos_os_exemplos_sao_analisaveis():
     assert len(casos) >= 5
     for caso in casos:
         assert caso["mudanca"] == caso.get("mudanca_proteina", caso["mudanca"])
-        analise = cliente.post(
-            "/api/analisar",
-            json={"gene": caso["gene"], "mudanca": caso["mudanca"]},
-        )
+        analise = _analisar(caso["gene"], caso["mudanca"])
         assert analise.status_code == 200, (caso, analise.text)
         assert analise.json()["classe"] in CLASSES
 
@@ -182,3 +273,160 @@ def test_metricas_nunca_inventa_valores():
         assert "metricas" not in corpo
     else:
         assert corpo["metricas"]  # só presente quando há arquivo real
+
+
+# ---------------------------- fila de VUS ----------------------------------
+
+
+def test_fila_ordenada_por_prioridade_e_campos_do_contrato():
+    r = cliente.get("/api/fila", params={"limite": 50})
+    assert r.status_code == 200, r.text
+    corpo = r.json()
+    assert set(corpo) == CAMPOS_FILA
+    assert corpo["itens_retornados"] == 50
+    assert corpo["n_variantes"] >= 50
+    fila = corpo["fila"]
+    assert len(fila) == 50
+    for item in fila:
+        assert CAMPOS_ITEM <= set(item)
+        assert item["classe"] in CLASSES
+    # ordenação: prioridade decrescente; posições 1..N na ordem
+    prioridades = [item["prioridade_reanalise"] for item in fila]
+    assert prioridades == sorted(prioridades, reverse=True)
+    assert [item["posicao"] for item in fila] == list(range(1, 51))
+    # empates com prioridade igual vêm em gene crescente (determinístico)
+    for a, b in zip(fila, fila[1:]):
+        if a["prioridade_reanalise"] == b["prioridade_reanalise"]:
+            assert (a["gene"], a["mudanca"], a["variante_id"]) <= (
+                b["gene"], b["mudanca"], b["variante_id"]
+            )
+    # o topo é a maior prioridade da fila
+    assert fila[0]["prioridade_reanalise"] >= fila[1]["prioridade_reanalise"]
+
+
+def test_fila_medindo_tempo_real():
+    r = cliente.get("/api/fila")
+    assert r.status_code == 200
+    corpo = r.json()
+    assert corpo["tempo_total_ms"] > 0.0
+    assert corpo["tempo_medio_por_variante_ms"] > 0.0
+    if corpo["n_variantes"]:
+        # média por variante multiplicada pelo total aproxima o total medido
+        esperado = corpo["tempo_medio_por_variante_ms"] * corpo["n_variantes"]
+        assert abs(corpo["tempo_total_ms"] - esperado) < 1.0
+
+
+def test_fila_escopo_vus_da_base():
+    from src.api.dados import localizar, tabela
+    from src.api.fila import eh_vus
+
+    corpo_cheio = cliente.get("/api/fila").json()
+    # total bate com a recontagem direta da base carregada
+    esperado = sum(
+        len([linha for linha in candidatas if eh_vus(linha)])
+        for candidatas in tabela().values()
+    )
+    assert corpo_cheio["n_variantes"] == esperado
+    ids_fila = {item["variante_id"] for item in corpo_cheio["fila"]}
+    assert len(ids_fila) == corpo_cheio["n_variantes"]
+    # uma VUS conhecida da base aparece na fila
+    linha_vus = next(
+        linha
+        for candidatas in tabela().values()
+        for linha in candidatas
+        if eh_vus(linha)
+    )
+    assert linha_vus["variante_id"] in ids_fila
+    # variante já classificada (rotulo preenchido) não entra na fila
+    linha_patogenica = localizar("GCK", "p.Ala454Glu")
+    assert linha_patogenica["rotulo"]  # rotulo presente = fora do escopo
+    assert linha_patogenica["variante_id"] not in ids_fila
+    # todo item retornado atende à regra de escopo
+    for item in corpo_cheio["fila"]:
+        linha = next(
+            (l for l in tabela().get((item["gene"], item["mudanca"]), [])
+             if l["variante_id"] == item["variante_id"]),
+            None,
+        )
+        assert linha is not None and eh_vus(linha)
+
+
+def test_fila_benignas_ficam_de_fora_do_topo():
+    """O topo da fila é urgência máxima: prioridade > 0 e nunca benigna."""
+    corpo = cliente.get("/api/fila", params={"limite": 10}).json()
+    for item in corpo["fila"]:
+        if item["prioridade_reanalise"] == 0:
+            assert item["classe"] == "provavelmente_benigna"
+    topo = corpo["fila"][0]
+    assert topo["prioridade_reanalise"] > 0
+
+
+def test_fila_limite_invalido():
+    for limite in (0, -3, "abc"):
+        r = cliente.get("/api/fila", params={"limite": limite})
+        assert r.status_code == 422, (limite, r.text)
+
+
+def test_fila_identifica_fonte_e_usa_avaliar_lote_do_motor(monkeypatch):
+    """Com o motor disponível, a fila usa avaliar_lote e identifica a fonte."""
+    import pandas as pd
+
+    from src.api import fila as fila_mod
+
+    class MotorFake:
+        @staticmethod
+        def normalizar(pontos):
+            return (pontos + 10) / 20
+
+        @staticmethod
+        def avaliar_lote(df):
+            registros = [
+                {
+                    "classe_sugerida": "vus_mantida",
+                    "pontos": 0,
+                    "prioridade_reanalise": 50,
+                    "mudou_com_abraom": False,
+                }
+                for _ in df.index
+            ]
+            return pd.DataFrame(registros, index=df.index), 7.5
+
+    monkeypatch.setattr(fila_mod, "_importar_motor", lambda: MotorFake)
+    r = cliente.get("/api/fila", params={"limite": 5})
+    assert r.status_code == 200, r.text
+    corpo = r.json()
+    assert corpo["fonte_modelo"] == "src.modelo.motor"
+    assert r.headers["X-Mody-Modelo"] == "src.modelo.motor"
+    assert corpo["n_variantes"] > 0
+    for item in corpo["fila"]:
+        assert item["prioridade_reanalise"] == 50
+        assert item["pontos"] == 0
+        assert item["escore"] == 0.5  # normalizar(0)
+    # prioridades iguais -> desempate por gene crescente
+    genes = [item["gene"] for item in corpo["fila"]]
+    assert genes == sorted(genes)
+
+
+def test_fila_identifica_fallback_interno(monkeypatch):
+    from src.api import fila as fila_mod
+
+    monkeypatch.setattr(fila_mod, "_importar_motor", lambda: None)
+    r = cliente.get("/api/fila", params={"limite": 5})
+    assert r.status_code == 200, r.text
+    corpo = r.json()
+    assert corpo["fonte_modelo"] == "fallback_interno"
+    assert r.headers["X-Mody-Modelo"] == "fallback_interno"
+    assert corpo["n_variantes"] > 0
+
+
+def test_fila_vazia_nao_falha(monkeypatch):
+    from src.api import fila as fila_mod
+
+    monkeypatch.setattr(fila_mod, "tabela", lambda: {})
+    r = cliente.get("/api/fila")
+    assert r.status_code == 200, r.text
+    corpo = r.json()
+    assert corpo["n_variantes"] == 0
+    assert corpo["fila"] == []
+    assert corpo["tempo_medio_por_variante_ms"] == 0.0
+    assert corpo["fonte_modelo"] in {"fallback_interno", "src.modelo.motor"}

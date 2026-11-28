@@ -36,6 +36,13 @@ COLUNAS_CONTRATUAIS = [
     "data_avaliacao",
 ]
 
+COLUNAS_DERIVADAS = [
+    "ac_gnomad",
+    "an_gnomad",
+    "ac_abraom",
+    "an_abraom",
+]
+
 LINHAS_VALIDAS = 3469
 
 
@@ -55,10 +62,13 @@ def validar_linhas(tabela: pa.Table, esperado: int = LINHAS_VALIDAS) -> None:
 
 
 def validar_colunas(tabela: pa.Table) -> None:
-    """Valida que todas as colunas contratuais estão presentes."""
+    """Valida que todas as colunas contratuais e derivadas estão presentes."""
     faltantes = [c for c in COLUNAS_CONTRATUAIS if c not in tabela.column_names]
     if faltantes:
         raise ValueError(f"Colunas contratuais ausentes: {faltantes}")
+    faltantes_derivadas = [c for c in COLUNAS_DERIVADAS if c not in tabela.column_names]
+    if faltantes_derivadas:
+        raise ValueError(f"Colunas derivadas ausentes: {faltantes_derivadas}")
 
 
 def validar_genes(tabela: pa.Table) -> None:
@@ -137,6 +147,19 @@ def validar_faixas(tabela: pa.Table) -> None:
     invalidas = [d for d in datas if d and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d)]
     if invalidas:
         raise ValueError(f"Datas fora do formato AAAA-MM-DD: {_formatar_primeiros(invalidas)}")
+
+    # contagens alélicas: quando presentes, ac <= an e an > 0 (linha a linha)
+    for col_ac, col_an in (("ac_gnomad", "an_gnomad"), ("ac_abraom", "an_abraom")):
+        ac = tabela.column(col_ac)
+        an = tabela.column(col_an)
+        if ac.null_count < len(ac):
+            df = tabela.select([col_ac, col_an]).to_pandas()
+            df_valido = df.dropna()
+            if not (df_valido[col_an] > 0).all():
+                raise ValueError(f"{col_an} deve ser > 0 quando presente")
+            if not (df_valido[col_ac] <= df_valido[col_an]).all():
+                violadores = df_valido[df_valido[col_ac] > df_valido[col_an]].head(5)
+                raise ValueError(f"{col_ac} > {col_an} em alguma linha: {violadores.to_dict('records')}")
 
 
 def validar_nulos(tabela: pa.Table) -> None:
