@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import os
+import re
 from functools import lru_cache
 from typing import Optional
 
@@ -24,12 +25,32 @@ class VarianteAmbiguaError(ValueError):
         self.ids = ids
 
 
+_UMA_LETRA = {
+    "A": "Ala", "R": "Arg", "N": "Asn", "D": "Asp", "C": "Cys", "E": "Glu",
+    "Q": "Gln", "G": "Gly", "H": "His", "I": "Ile", "L": "Leu", "K": "Lys",
+    "M": "Met", "F": "Phe", "P": "Pro", "S": "Ser", "T": "Thr", "W": "Trp",
+    "Y": "Tyr", "V": "Val", "*": "Ter", "X": "Ter",
+}
+_TRES_LETRAS = re.compile(r"([A-Za-z]{3})(\d+)([A-Za-z]{3})")
+_LETRA_UNICA = re.compile(r"([A-Za-z*])(\d+)([A-Za-z*])")
+
+
 def normalizar_mudanca(mudanca: str) -> str:
-    """Aceita 'p.Arg43His' ou 'Arg43His' e devolve a forma indexada."""
-    m = (mudanca or "").strip()
-    if m and not m.startswith("p."):
-        m = "p." + m
-    return m
+    """Aceita 'p.Arg43His', 'Arg43His', 'p.arg43his' ou 'p.R43H' e devolve a forma indexada."""
+    m = "".join((mudanca or "").split())
+    if m[:2].lower() == "p.":
+        m = m[2:]
+    if not m:
+        return ""
+    tres = _TRES_LETRAS.fullmatch(m)
+    if tres:
+        ref, pos, alt = tres.groups()
+        return f"p.{ref.capitalize()}{pos}{alt.capitalize()}"
+    uma = _LETRA_UNICA.fullmatch(m)
+    if uma and uma.group(1).upper() in _UMA_LETRA and uma.group(3).upper() in _UMA_LETRA:
+        ref, pos, alt = uma.groups()
+        return f"p.{_UMA_LETRA[ref.upper()]}{pos}{_UMA_LETRA[alt.upper()]}"
+    return "p." + m
 
 
 def _adicionar(indice: dict, linha: dict) -> None:

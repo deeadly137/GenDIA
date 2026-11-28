@@ -439,3 +439,12 @@ def test_fila_vazia_nao_falha(monkeypatch):
     assert corpo["fila"] == []
     assert corpo["tempo_medio_por_variante_ms"] == 0.0
     assert corpo["fonte_modelo"] in {"fallback_interno", "src.modelo.motor"}
+
+
+def test_mudanca_aceita_minusculas_e_codigo_de_uma_letra():
+    # achado do teste de uso clínico: p.ala531pro era rejeitada com 422
+    for mudanca in ("p.ala531pro", "P.ALA531PRO", "ala531pro", "p.A531P"):
+        r = _analisar("hnf1b", mudanca)
+        assert r.status_code == 200, mudanca
+        assert r.json()["classe"] == "provavelmente_benigna"
+    assert _analisar("GCK", "p.R43*").status_code == 422  # stop-gain segue fora do escopo
