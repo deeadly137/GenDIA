@@ -1,0 +1,21 @@
+# Ambientes e caches
+.venv/
+.venv-*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Segredos
+.env
+.env.*
+*.pem
+*.key
+
+# Dados brutos externos nunca devem ser publicados
+data/raw/
+data/*_genes.tsv
+
+# Artefatos locais
+web/node_modules/
+web/dist/
+.DS_Store
