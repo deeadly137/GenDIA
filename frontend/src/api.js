@@ -19,7 +19,7 @@ async function pedir(caminho, opcoes) {
   } finally {
     clearTimeout(timer);
   }
-  if (resp.status === 401 && !/\/api\/(login|sessao)$/.test(caminho)) {
+  if (resp.status === 401 && !/\/api\/(login|sessao)(\?|$)/.test(caminho)) {
     // sessão expirada ou ausente: volta para o login
     sessionStorage.removeItem('gendia.session');
     location.replace('index.html?expirou=1');
@@ -123,5 +123,5 @@ export async function fila() {
 export const login = (tipo, email, senha) => pedir('/api/login', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo, email, senha })
 });
-export const logout = () => pedir('/api/logout', { method: 'POST' }).catch(() => null);
-export const sessao = () => pedir('/api/sessao');
+export const logout = tipo => pedir('/api/logout?tipo=' + encodeURIComponent(tipo), { method: 'POST' }).catch(() => null);
+export const sessao = tipo => pedir('/api/sessao?tipo=' + encodeURIComponent(tipo));
