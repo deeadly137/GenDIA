@@ -3,7 +3,7 @@ import { ptNum } from '../textos.js';
 
 /* usado só se a API não enviar o texto; segue a mesma regra de segurança do back-end */
 const CONDUTA_PADRAO = 'Não interrompa, reduza nem ajuste a insulina por causa deste resultado. ' +
-  'Converse com o médico assistente sobre os próximos passos. Este resultado é uma triagem de apoio e não define diagnóstico por si só.';
+  'converse com o médico que acompanha o paciente sobre os próximos passos. Este resultado é uma triagem de apoio e não define diagnóstico por si só.';
 
 /* quadro "Conduta segura": sempre visível junto de qualquer análise ou laudo */
 export function blocoConduta(texto) {

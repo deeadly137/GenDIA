@@ -49,7 +49,7 @@ export function paginaHome() {
     raiz.replaceChildren(
       h('h1', {}, 'Início'),
       h('p', { class: 'text-up-01' }, clinica
-        ? 'Acompanhe as variantes enviadas e receba os laudos formais com o resumo para o médico.'
+        ? 'Acompanhe as variantes enviadas e receba os laudos formais com o resumo para o médico que acompanha o paciente.'
         : 'Analise variantes de doenças genéticas raras com o filtro populacional brasileiro (ABraOM) e emita o laudo para a clínica.'),
       h('div', { class: 'row mt-4' },
         cartao('fa-vial', 'Exames ativos', ativos.length, clinica ? 'Em análise no laboratório.' : 'Analisados, aguardando o seu laudo.'),

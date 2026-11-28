@@ -271,7 +271,7 @@ export function paginaGeneticista() {
         h('label', { for: 'conclusao' }, 'Conclusão do laudo'),
         h('textarea', { id: 'conclusao', name: 'conclusao', rows: '3' }, `${ex.gene} ${ex.mudanca}: ${CLASSES[ex.classe] ? CLASSES[ex.classe].texto.toLowerCase() : ''}.`)),
       h('div', { class: 'br-textarea mb-3' },
-        h('label', { for: 'recomendacao' }, 'Recomendação ao médico assistente'),
+        h('label', { for: 'recomendacao' }, 'Recomendação ao médico que acompanha o paciente'),
         h('textarea', { id: 'recomendacao', name: 'recomendacao', rows: '3' })),
       h('p', { class: 'erro', id: 'erro-laudo', role: 'alert' }),
       h('button', { class: 'br-button primary', type: 'submit' }, h('i', { class: 'fas fa-paper-plane mr-1', 'aria-hidden': 'true' }), 'Assinar e enviar à clínica'));
