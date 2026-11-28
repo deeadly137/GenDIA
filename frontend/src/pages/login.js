@@ -1,9 +1,9 @@
 import { $, session } from '../lib.js';
-import { laco } from './decor.js';
+import { laco, listras } from './decor.js';
 import * as api from '../api.js';
 
 export function paginaLogin() {
-  $('.login-hero').prepend(laco());
+  $('.login-hero').prepend(laco(), listras());
   const form = $('#form-login');
   const erro = $('#erro-login');
   const aviso = $('#aviso-login');

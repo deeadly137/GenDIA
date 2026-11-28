@@ -113,6 +113,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 /* ---------- identidade visual (referências: laço lima, creme, título forte, seta) ---------- */
 .eyebrow { display: inline-block; margin: 0 0 1rem; padding: .25rem .8rem; border-radius: 100px; background: var(--cor-eyebrow-fundo); color: var(--cor-eyebrow); font-size: .8rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 .decor { position: absolute; top: auto; bottom: -2.5rem; right: -2rem; height: 10rem; width: auto; max-width: none; pointer-events: none; z-index: 0; }
+.listras { position: absolute; left: 0; bottom: 0; width: 100%; height: 3.5rem; pointer-events: none; z-index: 0; }
+.listras .decor-laco { stroke: var(--cor-decor-laco); }
 .decor-laco { stroke: var(--cor-decor-laco); }
 .decor-azul { stroke: var(--cor-decor-azul); }
 .decor-mancha { fill: var(--cor-decor-mancha); }
@@ -126,7 +128,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .linha-titulo { display: block; }
 
 .login-hero .decor { bottom: -10%; right: -25%; height: 60%; }
-.login-hero { position: relative; overflow: hidden; isolation: isolate; display: grid; gap: 2rem; align-items: center; border-radius: 28px; background: var(--cor-hero-fundo); padding: 1.5rem 1rem; margin: 1rem 0 2rem; }
+.login-hero { position: relative; overflow: hidden; isolation: isolate; display: grid; gap: 2rem; align-items: center; border-radius: 28px; background: var(--cor-hero-fundo); padding: 1.5rem 1rem 5rem; margin: 1rem 0 2rem; }
 .login-apresenta { position: relative; z-index: 1; }
 .wordmark { font-family: var(--fonte-titulo); font-weight: 800; font-size: clamp(3.5rem, 16vw, 6.5rem); line-height: 1; letter-spacing: -.03em; margin: 0 0 1rem; }
 .wordmark .w-gen, .wordmark .w-a { color: var(--cor-logo-gen); }
@@ -233,18 +235,18 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   main.container-lg { padding-top: 3rem; }
   .login-caixa { padding: 2rem; }
   .hero { padding: 3rem 2.5rem 7rem; }
-  .login-hero { padding: 2.5rem; }
+  .login-hero { padding: 2.5rem 2.5rem 5rem; }
   .marca { font-size: 1.6rem; }
   .form-analise, .form-laudo, .cartao-resultado { padding: 1.5rem; }
 }
 @media (min-width: 768px) { .col-md-4 { width: 33.333%; } }
-@media (min-width: 900px) { .decor, .login-hero .decor { top: -28%; bottom: auto; right: -14%; height: 156%; } .hero { padding-bottom: 3rem; } .login-hero { grid-template-columns: 1.1fr 1fr; padding: 3rem 3rem; } .login-caixa { margin: 0 0 0 auto; } }
+@media (min-width: 900px) { .decor, .login-hero .decor { top: -28%; bottom: auto; right: -14%; height: 156%; clip-path: inset(0 0 0 26%); } .hero { padding-bottom: 5.5rem; } .login-hero { grid-template-columns: 1.1fr 1fr; padding: 3rem 3rem 5.5rem; } .login-caixa { margin: 0 0 0 auto; } }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* ---------- impressão: só o laudo marcado com data-imprimir ---------- */
 @media print {
-  .br-skiplink, .cabecalho, .rodape, [vw], .barra-a11y, .nao-imprimir, .decor, .hero { display: none !important; }
+  .br-skiplink, .cabecalho, .rodape, [vw], .barra-a11y, .nao-imprimir, .decor, .listras, .hero { display: none !important; }
   body { background: var(--cinza-0); color: var(--preto); }
   main.container-lg { padding: 0; max-width: none; }
   main section[aria-label^="Laudo"]:not([data-imprimir]), main h1, main > p, main > .info-vazio { display: none !important; }
