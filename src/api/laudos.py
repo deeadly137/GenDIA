@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 import threading
 from datetime import date
 from typing import Any, Literal
@@ -28,7 +29,12 @@ LIMITE_ANALISE_BYTES = 40_000
 
 
 def _arquivo() -> str:
-    return os.environ.get("GENDIA_LAUDOS") or os.path.join(RAIZ, "data", "laudos.json")
+    if os.environ.get("GENDIA_LAUDOS"):
+        return os.environ["GENDIA_LAUDOS"]
+    if os.environ.get("VERCEL"):
+        # Na Vercel só /tmp é gravável; o arquivo dura enquanto a instância da função viver.
+        return os.path.join(tempfile.gettempdir(), "gendia-laudos.json")
+    return os.path.join(RAIZ, "data", "laudos.json")
 
 
 def _ler() -> list[dict]:

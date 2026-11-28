@@ -76,3 +76,14 @@ def test_laudo_invalido_e_recusado(cliente):
     _entrar(cliente, LAB)
     assert cliente.post("/api/laudos", json=_laudo(decisao="talvez")).status_code == 422
     assert cliente.post("/api/laudos", json=_laudo(conclusao="")).status_code == 422
+
+
+def test_laudos_na_vercel_usam_pasta_gravavel(monkeypatch):
+    # na Vercel o código fica em pasta só de leitura: os laudos vão para /tmp
+    import tempfile
+
+    from src.api import laudos
+
+    monkeypatch.delenv("GENDIA_LAUDOS", raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    assert laudos._arquivo().startswith(tempfile.gettempdir())

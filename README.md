@@ -161,7 +161,9 @@ O projeto inteiro (API + telas) roda como uma função Python da Vercel:
   `data/features.json.gz`. Depois de mudar o Parquet, rode
   `python -m src.dados.exportar_json`; um teste confere se as duas cópias batem.
 - **Limites:** a memória da DIA, o bloqueio de login e o aquecimento valem por
-  instância da função; os laudos da demo continuam no navegador.
+  instância da função. Os laudos ficam em `/tmp` (única pasta gravável da Vercel):
+  duram enquanto a instância viver e somem num reinício. Para guardar de vez, use
+  um banco (por exemplo, Vercel KV ou Postgres) ou aponte `GENDIA_LAUDOS`.
 
 ## Endpoints
 
