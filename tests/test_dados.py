@@ -25,14 +25,18 @@ from src.dados.validacao import (
     validar_features,
 )
 from src.dados.escopo import mudanca_missense, variante_id_valido
+from src.dados.enriquecimento import (
+    ABRAOM_PATH,
+    GNOMAD_PATH,
+    enriquecer_contagens,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture(scope="session")
 def tabela_features() -> pa.Table:
-    """Garante que o pipeline foi executado e devolve a tabela lida."""
-    executar_pipeline()
+    """Lê o Parquet versionado sem regravar artefatos durante os testes."""
     return pq.read_table(PARQUET_PATH)
 
 
@@ -40,12 +44,33 @@ class TestPipeline:
     def test_arquivo_tsv_existe(self):
         assert TSV_PATH.exists(), "TSV de entrada não encontrado"
 
+    @pytest.mark.skipif(
+        not (GNOMAD_PATH.exists() and ABRAOM_PATH.exists()),
+        reason="bases brutas opcionais não estão disponíveis",
+    )
     def test_pipeline_gera_parquet(self, tmp_path):
         saida = tmp_path / "features.parquet"
         gerado = executar_pipeline(entrada=TSV_PATH, saida=saida)
         assert gerado.exists()
         tabela = pq.read_table(gerado)
         assert tabela.num_rows == 3469
+
+    def test_enriquecimento_opcional_preserva_dados_sem_fontes(self, tmp_path):
+        tabela = pa.table({
+            "variante_id": ["7-44145064-G-A"],
+            "ac_gnomad": pa.array([2], pa.int64()),
+            "an_gnomad": pa.array([152124], pa.int64()),
+        })
+        with pytest.warns(UserWarning):
+            resultado = enriquecer_contagens(
+                tabela,
+                gnomad_path=tmp_path / "ausente-gnomad.tsv",
+                abraom_path=tmp_path / "ausente-abraom.tsv",
+            )
+        assert resultado["ac_gnomad"].to_pylist() == [2]
+        assert resultado["an_gnomad"].to_pylist() == [152124]
+        assert resultado["ac_abraom"].null_count == 1
+        assert resultado["an_abraom"].null_count == 1
 
     def test_quarentena_preserva_registros_excluidos(self, tabela_features):
         quarentena = pa_csv.read_csv(

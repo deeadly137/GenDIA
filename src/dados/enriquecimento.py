@@ -5,21 +5,29 @@ Fontes:
 - ABraOM: Allele_ALT_count (ac_abraom), Allele_number (an_abraom);
   variant_id construído a partir de Chr-Start-Ref-Alt.
 
-Os arquivos brutos permanecem em /home/deadly/OpenBot/Downloads e não são versionados.
+Os arquivos brutos ficam em data/raw/ ou nos caminhos definidos por
+MODY_GNOMAD_TSV e MODY_ABRAOM_TSV. Nunca são versionados.
 """
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
+import warnings
 
 import pandas as pd
 import pyarrow as pa
 import pyarrow.csv as pa_csv
 
 
-GNOMAD_PATH = Path("/home/deadly/OpenBot/Downloads/gnomad_genes.tsv")
-ABRAOM_PATH = Path("/home/deadly/OpenBot/Downloads/abraom_genes.tsv")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+GNOMAD_PATH = Path(
+    os.environ.get("MODY_GNOMAD_TSV", REPO_ROOT / "data" / "raw" / "gnomad_genes.tsv")
+)
+ABRAOM_PATH = Path(
+    os.environ.get("MODY_ABRAOM_TSV", REPO_ROOT / "data" / "raw" / "abraom_genes.tsv")
+)
 
 
 def _ler_gnomad(caminho: Path) -> pa.Table:
@@ -69,20 +77,35 @@ def enriquecer_contagens(
     gnomad_path = gnomad_path or GNOMAD_PATH
     abraom_path = abraom_path or ABRAOM_PATH
 
-    if not gnomad_path.exists():
-        raise FileNotFoundError(f"gnomAD não encontrado: {gnomad_path}")
-    if not abraom_path.exists():
-        raise FileNotFoundError(f"ABraOM não encontrado: {abraom_path}")
+    if gnomad_path.exists():
+        gnomad = _agregar_contagens(_ler_gnomad(gnomad_path), "ac_gnomad", "an_gnomad")
+        tabela = _left_join(tabela, gnomad, ["variante_id"], ["ac_gnomad", "an_gnomad"])
+    else:
+        warnings.warn(
+            f"gnomAD não encontrado ({gnomad_path}); contagens existentes serão preservadas.",
+            stacklevel=2,
+        )
+        tabela = _garantir_nulos(tabela, ["ac_gnomad", "an_gnomad"])
 
-    gnomad = _ler_gnomad(gnomad_path)
-    abraom = _ler_abraom(abraom_path)
+    if abraom_path.exists():
+        abraom = _agregar_contagens(_ler_abraom(abraom_path), "ac_abraom", "an_abraom")
+        tabela = _left_join(tabela, abraom, ["variante_id"], ["ac_abraom", "an_abraom"])
+    else:
+        warnings.warn(
+            f"ABraOM não encontrado ({abraom_path}); contagens existentes serão preservadas.",
+            stacklevel=2,
+        )
+        tabela = _garantir_nulos(tabela, ["ac_abraom", "an_abraom"])
+    return tabela
 
-    # Agregar duplicatas de variant_id (soma de ac, máximo de an) — defesa conservadora
-    gnomad = _agregar_contagens(gnomad, "ac_gnomad", "an_gnomad")
-    abraom = _agregar_contagens(abraom, "ac_abraom", "an_abraom")
 
-    tabela = _left_join(tabela, gnomad, ["variante_id"], ["ac_gnomad", "an_gnomad"])
-    tabela = _left_join(tabela, abraom, ["variante_id"], ["ac_abraom", "an_abraom"])
+def _garantir_nulos(tabela: pa.Table, colunas: list[str]) -> pa.Table:
+    """Mantém colunas já existentes e cria colunas int64 nulas quando faltarem."""
+    for coluna in colunas:
+        if coluna not in tabela.column_names:
+            tabela = tabela.append_column(
+                coluna, pa.nulls(tabela.num_rows, type=pa.int64())
+            )
     return tabela
 
 

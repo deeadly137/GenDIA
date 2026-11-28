@@ -186,8 +186,8 @@ def _metadados_rastreabilidade() -> dict[str, Any]:
         "colunas_derivadas": COLUNAS_DERIVADAS,
         "colunas_derivadas_status": "populado_por_join",
         "fontes_contagens": {
-            "gnomad": "/home/deadly/OpenBot/Downloads/gnomad_genes.tsv",
-            "abraom": "/home/deadly/OpenBot/Downloads/abraom_genes.tsv",
+            "gnomad": "MODY_GNOMAD_TSV ou data/raw/gnomad_genes.tsv",
+            "abraom": "MODY_ABRAOM_TSV ou data/raw/abraom_genes.tsv",
         },
     }
 

@@ -24,11 +24,11 @@ No Parquet final: 901 rótulos patogênicos/prováveis, 75 benignos/prováveis e
 
 ## Contagens alélicas (`ac_gnomad`, `an_gnomad`, `ac_abraom`, `an_abraom`)
 
-Fontes externas não versionadas (mantidas fora do repositório):
-- gnomAD v4: `/home/deadly/OpenBot/Downloads/gnomad_genes.tsv` — colunas `variant_id`, `ac_total`, `an_total`.
-- ABraOM: `/home/deadly/OpenBot/Downloads/abraom_genes.tsv` — colunas `Chr`, `Start`, `Ref`, `Alt`, `Allele_ALT_count`, `Allele_number`; `variant_id` construído como `Chr-Start-Ref-Alt`.
+Fontes externas não versionadas: `data/raw/` ou os caminhos definidos por `MODY_GNOMAD_TSV` e `MODY_ABRAOM_TSV`.
+- gnomAD v4: colunas `variant_id`, `ac_total`, `an_total`.
+- ABraOM: colunas `Chr`, `Start`, `Ref`, `Alt`, `Allele_ALT_count`, `Allele_number`; `variant_id` construído como `Chr-Start-Ref-Alt`.
 
-Join realizado por `variante_id` (left join). Valores permanecem nulos quando não há correspondência.
+Join realizado por `variante_id` (left join). Valores permanecem nulos quando não há correspondência. Sem as fontes, o enriquecimento é opcional: o Parquet versionado continua utilizável e os testes não regravam os dados.
 
 | Fonte | Registros com match no Parquet final | Total no Parquet final |
 |---|---|---:|
