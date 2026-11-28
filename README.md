@@ -1,10 +1,25 @@
-# MODY — triagem de variantes com filtro brasileiro (MVP)
+# GenDIA — triagem de variantes genéticas com filtro brasileiro
 
-API FastAPI que pontua variantes missense em 7 genes de MODY
-(**GCK, HNF1A, HNF4A, HNF1B, INS, ABCC8, KCNJ11**), aplica o **filtro
-populacional brasileiro (ABraOM)**, gera **resumo médico seguro** (DIA: Devin ou Gemini, com
-fallback de texto pronto) e sugere **conduta segura** (nunca recomenda parar
-insulina). Projeto Hack IA Brasil 2026.
+Ferramenta web para o **geneticista** organizar e interpretar **variantes de
+significado incerto (VUS)**, com a frequência da **população brasileira (ABraOM)**
+no cálculo, e para enviar à clínica um laudo com um resumo em linguagem clara.
+Piloto com os 7 genes do diabetes MODY (**GCK, HNF1A, HNF4A, HNF1B, INS, ABCC8,
+KCNJ11**). Duas IAs: a **Gen** analisa a variante e a **DIA** explica o resultado.
+**A IA sugere; o geneticista decide.** Hack IA Brasil 2026, track Saúde.
+
+**Versão online: https://gendia-ochre.vercel.app** · contas de demonstração, senha
+`gendia-demo-2026`: `laboratorio@gendia.demo` (geneticista) e `clinica@gendia.demo`.
+
+### Teste em 2 minutos
+
+1. Entre como **laboratório** e abra **Análise de variantes**.
+2. Clique no 1º exemplo, **HNF1B p.Ala531Pro**: sem o ABraOM ela é VUS (escore
+   0,50); com o ABraOM vira **provavelmente benigna** (0,10), porque aparece em
+   4 de 2.342 alelos brasileiros.
+3. Leia os fatores, a **conduta segura** e o **resumo para o médico** (DIA).
+4. Abra a aba **Fila de VUS**: 2.441 variantes ordenadas por prioridade.
+5. Marque sua decisão, assine e envie o laudo; entre como **clínica** e veja o
+   laudo com a decisão do geneticista.
 
 ## Por que existe
 
@@ -21,9 +36,31 @@ dos participantes de grandes estudos genéticos eram europeus⁴.
 - **Quem usa a ferramenta:** o geneticista ou analista do laboratório ou do
   serviço de referência. Ele processa a fila de VUS, revisa as sugestões e
   **decide e assina**.
-- **Quem recebe:** o médico que acompanha o paciente, por meio de um resumo
-  simples anexado ao laudo. A integração com prontuário, e-SUS ou RNDS **não foi
-  feita**: é o próximo passo.
+- **Quem recebe:** o médico do serviço de referência que acompanha o paciente,
+  por meio de um resumo simples anexado ao laudo. No SUS, o laudo do exoma vai do
+  laboratório nacional para o **Serviço de Referência em Doenças Raras (SRDR)**,
+  não para a UBS (Nota Informativa 3/2026 do MS). A integração com prontuário,
+  e-SUS ou RNDS **não foi feita**: é o próximo passo.
+
+## O que tem de inovador
+
+- **Filtro brasileiro no cálculo:** a frequência no ABraOM (1.171 genomas de
+  brasileiros) entra como evidência ACMG; o caso HNF1B p.Ala531Pro mostra uma
+  VUS que deixa de ser suspeita só por causa do dado brasileiro.
+- **IA explicável e conservadora:** cada sugestão mostra critérios e pontos; o
+  motor nunca confirma "patogênica" sozinho e a conduta nunca orienta mexer na
+  insulina.
+- **Sem treino:** usa modelos e calibrações publicados (AlphaMissense com os cortes
+  do ClinGen), então não depende de dados de pacientes para treinar.
+
+## Aplicação real
+
+- Encaixa no fluxo que já existe no SUS: o geneticista do laboratório ou do SRDR
+  revisa a fila, decide e o resumo segue anexado ao laudo e à contrarreferência.
+- Escala possível (fontes oficiais): 2 laboratórios nacionais do exoma no SUS e
+  50 serviços habilitados em doenças raras em 17 UFs, 2 deles na Paraíba.
+- Para outras doenças, basta montar a base de variantes dos genes delas; a tela
+  já tem o seletor de doença.
 
 ## Como a IA entra (sem treinar modelo)
 
@@ -47,6 +84,11 @@ na avaliação), valores de `src/modelo/metricas.json`, também em `GET /api/met
 | Todas as rotuladas | 976 (901 P/LP, 75 B/LB) | 92,6% | 47,2% | 65,3% | 94,3% | 7 (0,8%) |
 | Avaliadas a partir de 2025 | 373 | 93,0% | 45,8% | 81,1% | 90,9% | 4 (1,2%) |
 
+**Como ler:** como 92% do gabarito é patogênico, dizer "patogênica" para tudo
+daria 92,3% de concordância. Por isso, os números que importam são os erros
+graves (só 7 patogênicas chamadas de benignas) e a especificidade. Há só 75
+benignas no gabarito, o que deixa a especificidade pouco precisa.
+
 Modo conservador: o motor nunca confirma "patogênica" sozinho e só sugere
 benigna com pontos ≤ −2 ou BA1. O ABraOM muda a classe de 2 variantes
 (HNF1B p.Ala531Pro e HNF1A p.Thr82Met). Métricas reproduzidas de forma idêntica
@@ -67,8 +109,9 @@ humana. O tempo por VUS vem de genes de câncer, não de MODY.
 
 ## Versão online
 
-**https://gendia-ochre.vercel.app** (contas de demonstração abaixo). Publicada pela
-Vercel a cada push na `main`; cada PR ganha um link de prévia.
+**https://gendia-ochre.vercel.app** (contas de demonstração no topo). Publicada pela
+Vercel a cada push na `main`; cada PR ganha um link de prévia. Na versão online, a
+fila completa leva cerca de 1 s.
 
 ## Subir em um comando
 
@@ -82,8 +125,9 @@ Abra http://localhost:8000 e entre com uma conta de demonstração (senha
 fila de VUS, ou **`clinica@gendia.demo`** para ver os laudos recebidos. Caso da
 demo: **HNF1B p.Ala531Pro**, o 1º botão de exemplo.
 
-Requisitos: Python 3.13+ (testado no 3.13) e acesso à internet só na primeira
-execução (instalação das dependências em ambiente isolado `.venv/` dentro do
+Requisitos: Python 3.13+ (testado no 3.13); **não precisa de Node** (a tela já vem
+compilada em `web/dist`) nem de chave de IA (sem chave, a DIA usa texto pronto).
+Acesso à internet só na primeira execução (instalação das dependências em ambiente isolado `.venv/` dentro do
 projeto). Nenhuma base externa é baixada: os dados já estão em `data/`.
 
 ### Rodar no Windows
@@ -162,7 +206,7 @@ Exemplo do contrato baseado no fallback, com listas e textos abreviados:
   triagem auditável; os relatórios servem ao geneticista e ao médico assistente.
 - `prob_patogenica` permanece opcional e nulo por compatibilidade com a tela;
   `fatores`, `resumo_medico` e `fonte_resumo` são aliases de compatibilidade.
-- `fonte_relatorio`: `gemini` | `texto_pronto`.
+- `fonte_relatorio`: `devin` | `gemini` | `texto_pronto`.
 - Cabeçalho `X-Mody-Modelo`: `src.modelo.prever` ou `fallback_interno`.
 - Variante não encontrada -> `404`; mudança inválida/fora do escopo -> `422`.
   Em duplicatas nucleotídicas, envie `variante_id` para evitar `409`.
@@ -203,18 +247,18 @@ Resposta real com o motor, em uma execução local (o tempo varia por máquina):
   "n_variantes": 2441,
   "itens_retornados": 1,
   "ordenacao": "prioridade_reanalise decrescente; empates por am_score decrescente (nulos por último); depois gene, mudanca e variante_id (ordem determinística)",
-  "tempo_total_ms": 69.914,
-  "tempo_medio_por_variante_ms": 0.028642,
+  "tempo_total_ms": 58.436,
+  "tempo_medio_por_variante_ms": 0.023939,
   "fila": [
     {
       "posicao": 1,
-      "variante_id": "11-17404614-G-T",
-      "gene": "ABCC8",
-      "mudanca": "p.Ala1152Asp",
+      "variante_id": "12-120994256-C-A",
+      "gene": "HNF1A",
+      "mudanca": "p.Ala269Asp",
       "classe": "vus_mantida",
       "pontos": 5,
       "escore": 0.75,
-      "am_score": 0.9,
+      "am_score": 1.0,
       "prioridade_reanalise": 100,
       "mudou_com_abraom": false
     }
@@ -240,8 +284,9 @@ vercel.json         -> rotas e limites da função na Vercel
 src/api/            -> API (Gustavo)
   app.py            -> rotas /api/analisar, /api/exemplos, /api/metricas, /api/fila;
                        serve web/dist (documentado) ou frontend/dist
-  dados.py          -> localiza variante por gene+mudanca_proteina em data/features.parquet
-                       (se houver) ou data/features_mody.tsv; índice em memória
+  dados.py          -> localiza variante por gene+mudanca_proteina em data/features.parquet,
+                       ou data/features.json.gz sem pyarrow (Vercel); índice em memória
+  auth.py           -> login por conta (laboratório e clínica), sessão assinada
   adaptador.py      -> consome src/modelo/prever.py quando existir; senão fallback interno
   modelo_fallback.py-> heurística identificada (AlphaMissense + frequência gnomAD/ABraOM)
   fila.py           -> escopo VUS, pontuação em lote, prioridade e tempo medido
@@ -255,6 +300,7 @@ web/dist/           -> build versionado; a API o serve sem exigir Node nos jurad
 tests/              -> 70 testes automáticos: API, dados, login e motor (sem chave de IA)
 data/features_mody.tsv -> fonte original com 3.829 linhas
 data/features.parquet  -> 3.469 missense válidas, com AC/AN e sem imputação
+data/features.json.gz  -> a mesma tabela em JSON (lida sem pyarrow)
 data/quarentena.tsv    -> 340 não missense + 19 p.Met1 + 1 ID inválido, com motivo
 ```
 
@@ -324,8 +370,9 @@ arquivos brutos em repositório público.
   19 variantes `p.Met1` na quarentena. Bases brutas fora do repositório.
 - [x] `GET /api/fila` — 2.441 VUS/conflitantes ordenadas por prioridade, com tempo medido.
 - [x] Interface GenDIA em `frontend/`, build versionado em `web/dist` e servido pela API.
-- [x] 53 testes automáticos (`./run.sh teste`): 52 passam e 1 é pulado sem as bases brutas opcionais.
-- [x] `exemplos/casos.json` — 8 casos reais VUS/conflitantes com ABraOM.
+- [x] 70 testes automáticos (`./run.sh teste`): 69 passam e 1 é pulado sem as bases brutas opcionais.
+- [x] Login por conta, DIA (Devin ou Gemini, com texto pronto) e versão online na Vercel.
+- [x] `exemplos/casos.json` — 11 casos reais: 9 VUS/conflitantes com ABraOM e 2 de contraste.
 - [x] Ferramentas de IA declaradas: produto × desenvolvimento (ver abaixo).
 - [ ] Outras doenças além de MODY: a API analisa só os 7 genes de MODY.
 - [ ] Integração com prontuário/e-SUS/RNDS: etapa futura, fora do MVP.
@@ -337,8 +384,7 @@ arquivos brutos em repositório público.
 - **AlphaMissense** (Google DeepMind): escores pré-calculados de dano na proteína,
   usados pelo motor nos critérios PP3/BP4 com os cortes calibrados pelo ClinGen.
 - **Devin** (Cognition) ou **Gemini** (`gemini-3.6-flash`, Google): a DIA, que escreve o
-  resumo para o médico; sem chave
-  ou com falha, a API usa texto pronto.
+  resumo para o médico; sem chave ou com falha, a API usa texto pronto.
 
 O motor de evidências é feito de regras (ACMG/AMP) e não é um modelo treinado. O
 ESM-2 **não é usado**: a coluna `esm_delta` existe nos dados, mas o motor não a lê.
