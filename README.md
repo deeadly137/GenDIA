@@ -87,7 +87,7 @@ O `run.sh` é para Linux e macOS. No Windows, na pasta do projeto, pelo PowerShe
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m pytest tests -q                          # testes (opcional)
 $env:GENDIA_AUTH = "1"                                             # liga o login das contas de demonstração, como o run.sh
 .venv\Scripts\python -m uvicorn src.api.app:app --port 8000      # abre em http://localhost:8000
@@ -95,6 +95,24 @@ $env:GENDIA_AUTH = "1"                                             # liga o logi
 
 Para o resumo pela DIA, defina antes `$env:DEVIN_API_KEY = "<sua chave>"` (ou
 `$env:GEMINI_API_KEY`); sem chave, a API usa o texto pronto.
+
+## Publicar na Vercel
+
+O projeto inteiro (API + telas) roda como uma função Python da Vercel:
+`api/index.py` expõe o app e `vercel.json` manda todas as rotas para ele.
+
+- **Deploy automático:** o projeto da Vercel fica ligado ao GitHub. Cada push na
+  `main` publica em produção, e cada PR ganha um link de prévia.
+- **Variáveis de ambiente** (Project Settings > Environment Variables):
+  - `GENDIA_AUTH=1`: liga o login, como o `run.sh`;
+  - `GENDIA_SEGREDO`: texto aleatório longo e fixo. **Obrigatório**: sem ele, cada
+    instância da função cria um segredo diferente e o login cai;
+  - `DEVIN_API_KEY`: chave da DIA (opcional; sem ela, texto pronto).
+- **Dados:** sem o pyarrow, que não cabe no limite da função, a API lê
+  `data/features.json.gz`. Depois de mudar o Parquet, rode
+  `python -m src.dados.exportar_json`; um teste confere se as duas cópias batem.
+- **Limites:** a memória da DIA, o bloqueio de login e o aquecimento valem por
+  instância da função; os laudos da demo continuam no navegador.
 
 ## Endpoints
 
@@ -210,7 +228,10 @@ Resposta real com o motor, em uma execução local (o tempo varia por máquina):
 
 ```
 run.sh              -> um comando: ambiente local (.venv) + API na porta 8000
-requirements.txt    -> dependências (instaladas só no .venv do projeto)
+requirements.txt    -> dependências da API em produção (Vercel)
+requirements-dev.txt -> + pyarrow, pytest e google-genai (uso local e testes)
+api/index.py        -> entrada da Vercel (mesmo app FastAPI)
+vercel.json         -> rotas e limites da função na Vercel
 src/api/            -> API (Gustavo)
   app.py            -> rotas /api/analisar, /api/exemplos, /api/metricas, /api/fila;
                        serve web/dist (documentado) ou frontend/dist

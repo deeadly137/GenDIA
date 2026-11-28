@@ -533,3 +533,38 @@ def test_dia_devin_sem_markdown_e_com_memoria(monkeypatch):
     assert resumo.gerar_resumo(*args) == ("Gene HNF1B: benigna.", resumo.FONTE_DEVIN)
     assert resumo.gerar_resumo(*args) == ("Gene HNF1B: benigna.", resumo.FONTE_DEVIN)
     assert len(chamadas) == 1
+
+
+def test_api_funciona_sem_pyarrow(monkeypatch):
+    # Vercel: sem pyarrow, a API lê data/features.json.gz e dá o mesmo resultado
+    import gzip
+    import json
+    import math
+
+    import pyarrow.parquet
+    from src.api import dados
+
+    def limpo(v):
+        if isinstance(v, float) and math.isnan(v):
+            return None
+        return v.isoformat() if hasattr(v, "isoformat") else v
+
+    original = [{k: limpo(v) for k, v in linha.items()}
+                for linha in pyarrow.parquet.read_table(dados.ARQ_PARQUET).to_pylist()]
+    with gzip.open(dados.ARQ_JSON, "rt", encoding="utf-8") as fh:
+        assert json.load(fh) == original, "rode: python -m src.dados.exportar_json"
+
+    com_parquet = cliente.post("/api/analisar", json={"gene": "HNF1B", "mudanca": "p.Ala531Pro"}).json()
+
+    def sem_pyarrow():
+        raise ImportError("pyarrow ausente")
+
+    monkeypatch.setattr(dados, "_carregar_parquet", sem_pyarrow)
+    dados.tabela.cache_clear()
+    try:
+        sem = cliente.post("/api/analisar", json={"gene": "HNF1B", "mudanca": "p.Ala531Pro"}).json()
+        assert (sem["classe"], sem["sem_abraom"], sem["com_abraom"]) == (
+            com_parquet["classe"], com_parquet["sem_abraom"], com_parquet["com_abraom"])
+        assert cliente.get("/api/fila?limite=1").json()["n_variantes"] == 2441
+    finally:
+        dados.tabela.cache_clear()

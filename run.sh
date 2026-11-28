@@ -19,9 +19,9 @@ if [ ! -d .venv ]; then
 fi
 
 if [ "${1:-}" = "teste" ]; then
-    .venv/bin/pip install -q -r requirements.txt
+    .venv/bin/pip install -q -r requirements-dev.txt
     exec .venv/bin/python -m pytest tests/ -q
 fi
 
-.venv/bin/pip install -q -r requirements.txt
+.venv/bin/pip install -q -r requirements-dev.txt
 GENDIA_AUTH="${GENDIA_AUTH:-1}" exec .venv/bin/uvicorn src.api.app:app --host 0.0.0.0 --port 8000

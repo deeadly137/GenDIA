@@ -12,6 +12,8 @@ from src.dados.escopo import mudanca_missense, variante_id_valido
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ARQ_PARQUET = os.path.join(RAIZ, "data", "features.parquet")
 ARQ_TSV = os.path.join(RAIZ, "data", "features_mody.tsv")
+# Cópia do Parquet em JSON compactado (src/dados/exportar_json.py): lida sem pyarrow (Vercel).
+ARQ_JSON = os.path.join(RAIZ, "data", "features.json.gz")
 
 GENES_MODY = {"GCK", "HNF1A", "HNF4A", "HNF1B", "INS", "ABCC8", "KCNJ11"}
 
@@ -59,6 +61,17 @@ def _carregar_parquet() -> dict[tuple[str, str], list[dict]]:
     return indice
 
 
+def _carregar_json() -> dict[tuple[str, str], list[dict]]:
+    import gzip
+    import json
+
+    indice: dict[tuple[str, str], list[dict]] = {}
+    with gzip.open(ARQ_JSON, "rt", encoding="utf-8") as fh:
+        for linha in json.load(fh):
+            _adicionar(indice, linha)
+    return indice
+
+
 def _carregar_tsv() -> dict[tuple[str, str], list[dict]]:
     indice: dict[tuple[str, str], list[dict]] = {}
     with open(ARQ_TSV, newline="", encoding="utf-8") as fh:
@@ -75,9 +88,14 @@ def tabela() -> dict[tuple[str, str], list[dict]]:
         try:
             return _carregar_parquet()
         except ImportError:
-            pass
+            pass  # sem pyarrow (ex.: Vercel): usa a cópia em JSON
         except Exception as exc:
-            print(f"[dados] falha ao ler {ARQ_PARQUET}: {exc!r}; usando TSV")
+            print(f"[dados] falha ao ler {ARQ_PARQUET}: {exc!r}; tentando JSON")
+    if os.path.isfile(ARQ_JSON):
+        try:
+            return _carregar_json()
+        except Exception as exc:
+            print(f"[dados] falha ao ler {ARQ_JSON}: {exc!r}; usando TSV")
     return _carregar_tsv()
 
 
