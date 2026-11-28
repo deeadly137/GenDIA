@@ -51,24 +51,24 @@ export function paginaHome() {
   const raiz = $('#home-conteudo');
   const clinica = s.tipo === 'clinica';
   const destino = ACCOUNTS[s.tipo].pagina;
-  // "Laudos não lidos" (clínica) e "Aguardando sua decisão" (laboratório)
-  const rotuloNovos = clinica ? 'Laudos não lidos' : 'Aguardando sua decisão';
+  // clínica: "Laudos não lidos"; laboratório: tudo que aguarda decisão já está em "Exames ativos para decisão"
+  const rotuloAtivos = clinica ? 'Exames ativos' : 'Exames ativos para decisão';
 
   function desenhar() {
     const todos = exames.all();
     const ativos = todos.filter(e => e.status !== 'concluido');
     const concluidos = todos.filter(e => e.status === 'concluido');
-    const novos = clinica ? concluidos.filter(e => !e.lido) : ativos;
+    const naoLidos = concluidos.filter(e => !e.lido);
     raiz.replaceChildren(
       clinica ? heroClinica() : h('h1', {}, 'Início'),
       h('div', { class: 'row mt-4' },
-        cartao('fa-vial', 'Exames ativos', ativos.length, clinica ? 'Em análise no laboratório.' : 'Analisados, aguardando o seu laudo.'),
+        cartao('fa-vial', rotuloAtivos, ativos.length, clinica ? 'Em análise no laboratório.' : 'Analisados, aguardando a sua decisão e o seu laudo.',
+          clinica ? null : destino, 'Abrir análises'),
         cartao('fa-check-double', 'Exames concluídos', concluidos.length, 'Com laudo formal enviado.'),
-        cartao('fa-bell', rotuloNovos, novos.length,
-          clinica ? 'Laudos que você ainda não abriu.' : 'Análises que aguardam a sua decisão.', destino, clinica ? 'Abrir laudos' : 'Abrir análises')),
-      tabela('Exames ativos', ativos, clinica ? 'Nenhum exame em análise no momento.' : 'Nenhuma análise pendente. Analise uma variante para começar.', clinica),
+        clinica && cartao('fa-bell', 'Laudos não lidos', naoLidos.length, 'Laudos que você ainda não abriu.', destino, 'Abrir laudos')),
+      tabela(rotuloAtivos, ativos, clinica ? 'Nenhum exame em análise no momento.' : 'Nenhuma análise pendente. Analise uma variante para começar.', clinica),
       tabela('Exames concluídos', concluidos, 'Nenhum laudo enviado ainda.', clinica),
-      tabela(rotuloNovos, novos, clinica ? 'Nenhum laudo não lido.' : 'Nada aguardando a sua decisão.', clinica),
+      clinica ? tabela('Laudos não lidos', naoLidos, 'Nenhum laudo não lido.', clinica) : '',
       h('a', { class: 'br-button primary mt-2', href: destino }, clinica ? 'Abrir laudos recebidos' : 'Analisar uma variante'));
   }
 
