@@ -6,6 +6,52 @@ populacional brasileiro (ABraOM)**, gera **resumo médico seguro** (Gemini com
 fallback de texto pronto) e sugere **conduta segura** (nunca recomenda parar
 insulina). Projeto Hack IA Brasil 2026.
 
+## Por que existe
+
+Quando o exame genético de um jovem com suspeita de diabetes genético (MODY)
+volta com uma **variante de significado incerto (VUS)**, o diagnóstico não fecha.
+Interpretar uma VUS à mão leva **cerca de 30 minutos** (mediana; 60 min para a
+primeira do gene)¹, e o Brasil tem **376 médicos com título em Genética
+Médica**². VUS que chegam a ser reclassificadas levam em média **30,7 meses**³.
+As referências usadas na interpretação quase não têm brasileiros: até 2019, 78%
+dos participantes de grandes estudos genéticos eram europeus⁴.
+
+## Para quem
+
+- **Quem usa a ferramenta:** o geneticista ou analista do laboratório ou do
+  serviço de referência. Ele processa a fila de VUS, revisa as sugestões e
+  **decide e assina**.
+- **Quem recebe:** o médico que acompanha o paciente, por meio de um resumo
+  simples anexado ao laudo. A integração com prontuário, e-SUS ou RNDS **não foi
+  feita**: é o próximo passo.
+
+## Como a IA entra (sem treinar modelo)
+
+- **AlphaMissense** (modelo pré-treinado da Google DeepMind) estima o dano da
+  mutação na proteína.
+- Um **motor de evidências** em regras aplica os critérios ACMG/AMP que o
+  geneticista já usa: PP3/BP4 com os cortes calibrados pelo ClinGen para o
+  AlphaMissense (Bergquist et al., Genet Med 2025) e frequência populacional
+  com gnomAD e **ABraOM** (população brasileira). *(Em integração; ver
+  "Estado atual".)*
+- **Gemini** escreve o resumo em linguagem clara, com texto pronto se a API falhar.
+- **A ferramenta sugere; o geneticista decide.** Sozinha, ela nunca confirma
+  "patogênica".
+
+**Validação do protótipo do motor** (sem treino, nas 993 variantes já
+classificadas no ClinVar, sem consultar o ClinVar): 94,2% de concordância de
+direção. No modo conservador, 0,4% das patogênicas são chamadas de benignas.
+Processa **2.050 VUS em 1,1 s** (0,54 ms por variante, CPU). Números do
+protótipo; os valores finais saem em `GET /api/metricas`.
+
+**Tempo — estimativa:** 2.050 VUS × ~30 min ≈ 1.000 horas de trabalho manual. A
+ferramenta organiza a fila em segundos e destaca as prioritárias para revisão
+humana. O tempo por VUS vem de genes de câncer, não de MODY.
+
+¹ Genome Med 2018, doi:10.1186/s13073-018-0607-5 · ² Demografia Médica no Brasil
+2025, p. 205 · ³ JAMA Netw Open 2023, doi:10.1001/jamanetworkopen.2023.39571 ·
+⁴ Sirugo et al., Cell 2019, doi:10.1016/j.cell.2019.02.048
+
 ## Subir em um comando
 
 ```bash
@@ -145,3 +191,13 @@ arquivos brutos em repositório público.
   `GET /api/metricas`.
 - [x] `exemplos/casos.json` — 8 casos reais VUS/conflitantes com ABraOM, analisáveis pela API.
 - [ ] `web/dist` (Laura) — servido automaticamente quando a pasta existir.
+  **Atenção:** a interface está sendo feita em `frontend/`; alinhar a pasta
+  (código ou nome) antes da integração.
+- [ ] Motor de evidências sem treino (ACMG + AlphaMissense + gnomAD/ABraOM) em
+  `src/modelo/` e rota `GET /api/fila` (fila inteira de VUS ordenada por
+  prioridade, com tempo medido).
+
+## Ferramentas de IA usadas no desenvolvimento
+
+GLM-5.3, Kimi K2.7 Code, DeepSeek V4.1 Flash, Devin, Claude (agentes do
+OpenBot) e Gemini (no produto). *Lista final a confirmar pela equipe.*
