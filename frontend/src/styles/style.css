@@ -113,6 +113,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 /* ---------- identidade visual (referências: laço lima, creme, título forte, seta) ---------- */
 .eyebrow { display: inline-block; margin: 0 0 1rem; padding: .25rem .8rem; border-radius: 100px; background: var(--cor-eyebrow-fundo); color: var(--cor-eyebrow); font-size: .8rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 .decor { position: absolute; top: auto; bottom: -2.5rem; right: -2rem; height: 10rem; width: auto; max-width: none; pointer-events: none; z-index: 0; }
+.decor { overflow: visible; }
 .decor-laco { stroke: var(--cor-decor-laco); }
 .decor-azul { stroke: var(--cor-decor-azul); }
 .decor-mancha { fill: var(--cor-decor-mancha); }
@@ -238,7 +239,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   .form-analise, .form-laudo, .cartao-resultado { padding: 1.5rem; }
 }
 @media (min-width: 768px) { .col-md-4 { width: 33.333%; } }
-@media (min-width: 900px) { .decor, .login-hero .decor { top: -28%; bottom: auto; right: -14%; height: 156%; clip-path: inset(0 0 0 26%); } .hero { padding-bottom: 3rem; } .login-hero { grid-template-columns: 1.1fr 1fr; padding: 3rem; } .login-caixa { margin: 0 0 0 auto; } }
+@media (min-width: 900px) { .decor, .login-hero .decor { top: -28%; bottom: auto; right: -14%; height: 156%; } .hero { padding-bottom: 3rem; } .login-hero { grid-template-columns: 1.1fr 1fr; padding: 3rem; } .login-caixa { margin: 0 0 0 auto; } }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
