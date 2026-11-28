@@ -201,7 +201,9 @@ class TestCasosExemplo:
         assert path.exists()
         with path.open(encoding="utf-8") as f:
             data = json.load(f)
-        assert 5 <= len(data["casos"]) <= 8
+        assert 5 <= len(data["casos"]) <= 9
+        primeiro = data["casos"][0]  # caso principal da demo (#18)
+        assert (primeiro["gene"], primeiro["mudanca_proteina"]) == ("HNF1B", "p.Ala531Pro")
         for caso in data["casos"]:
             assert caso["variante_id"]
             assert caso["gene"] in GENES_PERMITIDOS

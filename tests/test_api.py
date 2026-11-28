@@ -175,6 +175,9 @@ def test_exemplos():
     # casos.json real usa o contrato de dados (mudanca_proteina); o fallback usa "mudanca"
     assert "gene" in caso
     assert "mudanca" in caso or "mudanca_proteina" in caso
+    if corpo["fonte"] == "arquivo":  # caso principal da demo em 1º (#18)
+        assert caso["gene"] == "HNF1B"
+        assert caso.get("mudanca_proteina", caso.get("mudanca")) == "p.Ala531Pro"
     # sem o arquivo, o fallback interno também responde com casos reais e não falha
     from src.api import app as app_mod
 

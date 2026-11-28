@@ -3,6 +3,20 @@
   "criterio_selecao": "Variantes missense nos 7 genes MODY, classificadas como VUS ou conflitantes no ClinVar e observadas na frequência alélica do ABraOM (WGS-1171). Escolhidas para ilustrar o 'filtro brasileiro': alta incerteza clínica + dado de frequência populacional brasileira. Nenhuma interpretação clínica definitiva é alegada.",
   "casos": [
     {
+      "variante_id": "17-37699138-C-G",
+      "gene": "HNF1B",
+      "mudanca_proteina": "p.Ala531Pro",
+      "am_score": 0.5171,
+      "af_abraom": 0.001708,
+      "af_gnomad": 0.000003,
+      "af_gnomad_amr": 0.000045,
+      "estrelas": 2,
+      "classe_clinvar": "Uncertain significance",
+      "rotulo": null,
+      "contexto": "HNF1B (MODY tipo 5). No gnomAD é raríssima (0,0003%), mas no ABraOM aparece em 4 de 2.342 alelos (0,17%): frequente demais para causar MODY rara.",
+      "motivo_selecao": "Caso principal da demo: é VUS sem o ABraOM e passa a provavelmente benigna (BA1) com o ABraOM, o efeito do filtro brasileiro."
+    },
+    {
       "variante_id": "11-17461702-C-T",
       "gene": "ABCC8",
       "mudanca_proteina": "p.Ala235Thr",
