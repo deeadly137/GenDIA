@@ -1,6 +1,6 @@
 {
   "origem": "data/features_mody.tsv",
-  "criterio_selecao": "Variantes missense nos 7 genes MODY, classificadas como VUS ou conflitantes no ClinVar e observadas na frequência alélica do ABraOM (WGS-1171). Escolhidas para ilustrar o 'filtro brasileiro': alta incerteza clínica + dado de frequência populacional brasileira. Nenhuma interpretação clínica definitiva é alegada.",
+  "criterio_selecao": "Variantes missense nos 7 genes MODY, classificadas como VUS ou conflitantes no ClinVar e observadas na frequência alélica do ABraOM (WGS-1171). Escolhidas para ilustrar o 'filtro brasileiro': alta incerteza clínica + dado de frequência populacional brasileira. Nenhuma interpretação clínica definitiva é alegada. Os casos com \"tipo\": \"contraste\" já são classificados no ClinVar e entram só para comparação na demo.",
   "casos": [
     {
       "variante_id": "17-37699138-C-G",
@@ -15,6 +15,36 @@
       "rotulo": null,
       "contexto": "HNF1B (MODY tipo 5). No gnomAD é raríssima (0,0003%), mas no ABraOM aparece em 4 de 2.342 alelos (0,17%): frequente demais para causar MODY rara.",
       "motivo_selecao": "Caso principal da demo: é VUS sem o ABraOM e passa a provavelmente benigna (BA1) com o ABraOM, o efeito do filtro brasileiro."
+    },
+    {
+      "variante_id": "7-44145173-G-T",
+      "gene": "GCK",
+      "mudanca_proteina": "p.Ala454Glu",
+      "am_score": 0.9929,
+      "af_abraom": null,
+      "af_gnomad": 0.0,
+      "af_gnomad_amr": 0.0,
+      "estrelas": 3,
+      "classe_clinvar": "Likely pathogenic",
+      "rotulo": 1,
+      "tipo": "contraste",
+      "contexto": "GCK (MODY tipo 2). AlphaMissense 0,99 (PP3 forte) e ausente no gnomAD: suspeita alta.",
+      "motivo_selecao": "Caso de contraste da demo: mesmo com suspeita alta, o motor mantém VUS, porque nunca confirma patogênica sozinho."
+    },
+    {
+      "variante_id": "11-17396930-C-A",
+      "gene": "ABCC8",
+      "mudanca_proteina": "p.Ala1369Ser",
+      "am_score": 0.0597,
+      "af_abraom": 0.684885,
+      "af_gnomad": 0.646576,
+      "af_gnomad_amr": 0.635797,
+      "estrelas": 2,
+      "classe_clinvar": "Benign",
+      "rotulo": 0,
+      "tipo": "contraste",
+      "contexto": "ABCC8. Muito frequente no gnomAD (64,7%) e no ABraOM (68,5%).",
+      "motivo_selecao": "Caso de contraste da demo: frequência alta já basta para BA1, provavelmente benigna, com ou sem ABraOM."
     },
     {
       "variante_id": "11-17461702-C-T",

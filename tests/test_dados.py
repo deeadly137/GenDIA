@@ -201,13 +201,16 @@ class TestCasosExemplo:
         assert path.exists()
         with path.open(encoding="utf-8") as f:
             data = json.load(f)
-        assert 5 <= len(data["casos"]) <= 9
+        assert 5 <= len(data["casos"]) <= 11
         primeiro = data["casos"][0]  # caso principal da demo (#18)
         assert (primeiro["gene"], primeiro["mudanca_proteina"]) == ("HNF1B", "p.Ala531Pro")
         for caso in data["casos"]:
             assert caso["variante_id"]
             assert caso["gene"] in GENES_PERMITIDOS
             assert caso["mudanca_proteina"]
+            if caso.get("tipo") == "contraste":  # já classificado no ClinVar, só para comparação
+                assert caso["rotulo"] in (0, 1)
+                continue
             assert caso["classe_clinvar"] in (
                 "Uncertain significance",
                 "Conflicting classifications of pathogenicity",
