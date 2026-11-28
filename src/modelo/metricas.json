@@ -1,0 +1,106 @@
+{
+  "modelo": "motor de evidências sem treino (ACMG/AMP + AlphaMissense calibrado ClinGen + gnomAD/ABraOM)",
+  "gerado_em": "2026-11-28T12:20:28",
+  "base": "data/features.parquet (ClinVar como gabarito; não entra na avaliação)",
+  "modo": "conservador: benigna só com pontos <= -2 ou BA1",
+  "rotuladas": {
+    "n": 976,
+    "n_patogenicas": 901,
+    "n_benignas": 75,
+    "concordancia_direcao_pct": 92.6,
+    "sensibilidade_tende_patogenica_pct": 47.2,
+    "benignas_com_tende_patogenica_pct": 2.7,
+    "especificidade_benigna_pct": 65.3,
+    "erros_graves_patogenica_como_benigna": 7,
+    "erros_graves_pct": 0.8,
+    "erros_graves_exemplos": [
+      "ABCC8 p.Arg1214Trp",
+      "ABCC8 p.Val187Asp",
+      "ABCC8 p.Val21Asp",
+      "GCK p.Val455Glu",
+      "GCK p.Ser373Thr",
+      "HNF1A p.Ala501Thr",
+      "HNF4A p.Arg114Trp"
+    ],
+    "vus_mantida_n": 920,
+    "vus_mantida_pct": 94.3,
+    "tabela_clinvar_x_motor": {
+      "patogenicas": {
+        "vus_mantida": 894,
+        "provavelmente_benigna": 7
+      },
+      "benignas": {
+        "provavelmente_benigna": 49,
+        "vus_mantida": 26
+      }
+    },
+    "tempo_ms": 327.6
+  },
+  "teste_temporal_2025_em_diante": {
+    "n": 373,
+    "n_patogenicas": 336,
+    "n_benignas": 37,
+    "concordancia_direcao_pct": 93.0,
+    "sensibilidade_tende_patogenica_pct": 45.8,
+    "benignas_com_tende_patogenica_pct": 0.0,
+    "especificidade_benigna_pct": 81.1,
+    "erros_graves_patogenica_como_benigna": 4,
+    "erros_graves_pct": 1.2,
+    "erros_graves_exemplos": [
+      "ABCC8 p.Arg1214Trp",
+      "GCK p.Val455Glu",
+      "GCK p.Ser373Thr",
+      "HNF1A p.Ala501Thr"
+    ],
+    "vus_mantida_n": 339,
+    "vus_mantida_pct": 90.9,
+    "tabela_clinvar_x_motor": {
+      "patogenicas": {
+        "vus_mantida": 332,
+        "provavelmente_benigna": 4
+      },
+      "benignas": {
+        "provavelmente_benigna": 30,
+        "vus_mantida": 7
+      }
+    },
+    "tempo_ms": 128.9
+  },
+  "analise_sensibilidade_com_af_gnomad_latino": {
+    "especificidade_benigna_pct": 72.0,
+    "erros_graves_patogenica_como_benigna": 14,
+    "concordancia_direcao_pct": 91.9,
+    "vus_mantida_pct": 93.0
+  },
+  "vus_clinvar": {
+    "n": 2048,
+    "classes": {
+      "vus_mantida": 1787,
+      "provavelmente_benigna": 261
+    },
+    "prioridade_70_ou_mais": 493,
+    "mudou_com_abraom": 8,
+    "mudou_classe_com_abraom": 2,
+    "mudou_classe_exemplos": [
+      "HNF1A p.Thr82Met",
+      "HNF1B p.Ala531Pro"
+    ],
+    "caso_hnf1b_ala531pro": {
+      "classe_sem_abraom": "vus_mantida",
+      "classe_com_abraom": "provavelmente_benigna",
+      "pontos_sem_abraom": 0,
+      "pontos_com_abraom": -8
+    },
+    "tempo_lote_ms": 116.9,
+    "tempo_por_variante_ms": 0.057
+  },
+  "maquina": "Windows AMD64, Python 3.13.15, CPU",
+  "limitacoes": [
+    "Base sem AC/AN: gnomAD usa AF no lugar da FAF (mais agressivo para benigna); ABraOM estima AC = AF x 2342.",
+    "Limiares de frequência do painel de MODY (MDEP) cobrem GCK, HNF1A, HNF4A; demais genes usam os de HNF1A (hipótese).",
+    "ABCC8/KCNJ11 têm doença recessiva: frequência alta não prova benignidade para MODY.",
+    "PP3/BP4 do MDEP usa REVEL; aqui usamos AlphaMissense calibrado (Bergquist 2025) - escolha nossa.",
+    "'prob' é pontuação ACMG normalizada (0,5 = neutro), não probabilidade calibrada.",
+    "Só computação + frequência chega no máximo a +5 pontos (VUS): o motor nunca confirma patogênica."
+  ]
+}
