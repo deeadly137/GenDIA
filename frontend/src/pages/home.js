@@ -2,8 +2,8 @@ import { doencaPorId } from '../doencas.js';
 import { laco, seta } from './decor.js';
 import { h, $, fmtData, requireRole, exames, ACCOUNTS, classeTag, classeDecidida, statusTag } from '../lib.js';
 
-function cartao(icone, titulo, valor, desc, href, rotuloLink) {
-  return h('div', { class: 'col-md-4 mb-3' },
+function cartao(icone, titulo, valor, desc, href, rotuloLink, larga) {
+  return h('div', { class: (larga ? 'col-12' : 'col-md-4') + ' mb-3' },
     h('div', { class: 'br-card h-100' },
       h('div', { class: 'card-header' }, h('h2', { class: 'text-up-02 m-0' }, h('i', { class: `fas ${icone} mr-2`, 'aria-hidden': 'true' }), titulo)),
       h('div', { class: 'card-content' }, h('p', { class: 'numero-grande', 'aria-label': `${valor} ${titulo}` }, String(valor)), h('p', {}, desc)),
@@ -63,8 +63,8 @@ export function paginaHome() {
       clinica ? heroClinica() : h('h1', {}, 'Início'),
       h('div', { class: 'row mt-4' },
         cartao('fa-vial', rotuloAtivos, ativos.length, clinica ? 'Em análise no laboratório.' : 'Analisados, aguardando a sua decisão e o seu laudo.',
-          clinica ? null : destino, 'Abrir análises'),
-        cartao('fa-check-double', 'Exames concluídos', concluidos.length, 'Com laudo formal enviado.'),
+          clinica ? null : destino, 'Abrir análises', !clinica),
+        cartao('fa-check-double', 'Exames concluídos', concluidos.length, 'Com laudo formal enviado.', null, null, !clinica),
         clinica && cartao('fa-bell', 'Laudos não lidos', naoLidos.length, 'Laudos que você ainda não abriu.', destino, 'Abrir laudos')),
       tabela(rotuloAtivos, ativos, clinica ? 'Nenhum exame em análise no momento.' : 'Nenhuma análise pendente. Analise uma variante para começar.', clinica),
       tabela('Exames concluídos', concluidos, 'Nenhum laudo enviado ainda.', clinica),
