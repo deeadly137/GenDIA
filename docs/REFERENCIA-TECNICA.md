@@ -1,0 +1,281 @@
+# GenDIA — referência técnica
+
+Detalhes de API, arquitetura, DIA, dados, licenças e interface. O resumo do projeto e o passo a passo para testar estão no [README](../README.md).
+
+## Publicar na Vercel
+
+O projeto inteiro (API + telas) roda como uma função Python da Vercel:
+`api/index.py` expõe o app e `vercel.json` manda todas as rotas para ele.
+
+- **Deploy automático:** o projeto da Vercel fica ligado ao GitHub. Cada push na
+  `main` publica em produção, e cada PR ganha um link de prévia.
+- **Variáveis de ambiente** (Project Settings > Environment Variables):
+  - `GENDIA_AUTH=1`: liga o login, como o `run.sh`;
+  - `GENDIA_SEGREDO`: texto aleatório longo e fixo. **Obrigatório**: sem ele, cada
+    instância da função cria um segredo diferente e o login cai;
+  - `DEVIN_API_KEY`: chave da DIA (opcional; sem ela, texto pronto).
+- **Dados:** sem o pyarrow, que não cabe no limite da função, a API lê
+  `data/features.json.gz`. Depois de mudar o Parquet, rode
+  `python -m src.dados.exportar_json`; um teste confere se as duas cópias batem.
+- **Limites:** a memória da DIA, o bloqueio de login e o aquecimento valem por
+  instância da função; os laudos da demo continuam no navegador.
+
+## Endpoints
+
+### `POST /api/analisar`
+
+Envio:
+
+```json
+{"gene": "HNF1B", "mudanca": "p.Ala531Pro"}
+```
+
+Exemplo do contrato baseado no fallback, com listas e textos abreviados:
+
+```json
+{
+  "classe": "provavelmente_benigna",
+  "criterios": [
+    {"codigo": "BA1_AbraOM", "forca": -8, "motivo": "Frequente no genoma brasileiro: evidência forte de benignidade."}
+  ],
+  "pontos": -8,
+  "escore": 0.1,
+  "escala": "pontos normalizados (0,5 = neutro); não é probabilidade calibrada",
+  "sem_abraom": 0.5,
+  "com_abraom": 0.1,
+  "prioridade_reanalise": 0,
+  "mudou_com_abraom": true,
+  "relatorio_geneticista": "Triagem ACMG/AMP de apoio (não é laudo) — ...",
+  "relatorio_medico": "Variante HNF1B p.Ala531Pro: ...",
+  "fonte_relatorio": "texto_pronto",
+  "prob_patogenica": null,
+  "fatores": [],
+  "resumo_medico": "Variante HNF1B p.Ala531Pro: ...",
+  "conduta_segura": "Não interrompa, reduza nem ajuste a insulina por causa deste resultado. ...",
+  "fonte_resumo": "texto_pronto"
+}
+```
+
+- `classe`: `provavelmente_patogenica` | `vus_mantida` | `provavelmente_benigna`.
+- `escore` é a normalização dos pontos de evidência, **não uma probabilidade**.
+  `sem_abraom` e `com_abraom` comparam o resultado sem e com o filtro brasileiro.
+- `criterios`, `pontos`, `prioridade_reanalise` e `mudou_com_abraom` tornam a
+  triagem auditável; os relatórios servem ao geneticista e ao médico assistente.
+- `prob_patogenica` permanece opcional e nulo por compatibilidade com a tela;
+  `fatores`, `resumo_medico` e `fonte_resumo` são aliases de compatibilidade.
+- `fonte_relatorio`: `gemini` | `texto_pronto`.
+- Cabeçalho `X-Mody-Modelo`: `src.modelo.prever` ou `fallback_interno`.
+- Variante não encontrada -> `404`; mudança inválida/fora do escopo -> `422`.
+  Em duplicatas nucleotídicas, envie `variante_id` para evitar `409`.
+
+Exemplos reais:
+- `GCK p.Ala454Glu` — forte suspeita computacional, mas permanece VUS sem evidência clínica.
+- `ABCC8 p.Ala1369Ser` — 64,7% no gnomAD, provavelmente benigna.
+- `HNF1B p.Ala531Pro` — VUS sem ABraOM e provavelmente benigna com ABraOM.
+
+```bash
+curl -s localhost:8000/api/analisar -H 'content-type: application/json' \
+  -d '{"gene":"HNF1B","mudanca":"p.Ala531Pro"}'
+```
+
+### `GET /api/exemplos`
+
+Lê `exemplos/casos.json` quando existir; sem o arquivo (ou com erro de leitura)
+devolve exemplos internos **reais** da base, marcados com
+`"fonte": "fallback_interno"`. Nunca falha.
+
+### `GET /api/metricas`
+
+Lê métricas reais do modelo (`src/modelo/metricas.json`, `data/metricas.json`
+ou `metricas.json` na raiz, nessa ordem). Sem arquivo, responde
+`{"disponivel": false, "mensagem": "..."}` — **nunca inventa valores**.
+
+### `GET /api/fila`
+
+Fila de VUS/conflitantes ordenada por `prioridade_reanalise`. Parâmetro
+opcional `limite` (inteiro >= 1); sem ele, devolve a fila inteira.
+
+Resposta real com o motor, em uma execução local (o tempo varia por máquina):
+
+```json
+{
+  "fonte_modelo": "src.modelo.motor",
+  "escopo": "VUS/conflitantes sem rótulo: rotulo vazio e classe ClinVar 'Uncertain significance*' ou 'Conflicting*'",
+  "n_variantes": 2441,
+  "itens_retornados": 1,
+  "ordenacao": "prioridade_reanalise decrescente; empates por am_score decrescente (nulos por último); depois gene, mudanca e variante_id (ordem determinística)",
+  "tempo_total_ms": 69.914,
+  "tempo_medio_por_variante_ms": 0.028642,
+  "fila": [
+    {
+      "posicao": 1,
+      "variante_id": "11-17404614-G-T",
+      "gene": "ABCC8",
+      "mudanca": "p.Ala1152Asp",
+      "classe": "vus_mantida",
+      "pontos": 5,
+      "escore": 0.75,
+      "am_score": 0.9,
+      "prioridade_reanalise": 100,
+      "mudou_com_abraom": false
+    }
+  ]
+}
+```
+
+- Com o motor de Alane, a rota usa `avaliar_lote`; sem ele, usa o fallback.
+- `fonte_modelo` e `X-Mody-Modelo` identificam `src.modelo.motor` ou
+  `fallback_interno`; a migração é automática, sem reiniciar a aplicação.
+- `n_variantes` é o total analisado; `itens_retornados` respeita `limite`.
+- `tempo_total_ms` mede avaliação e ordenação; a tabela fica em cache.
+- `limite` inválido -> `422`; fila vazia -> `200` com `n_variantes: 0`.
+
+## Arquitetura e contratos
+
+```
+run.sh              -> um comando: ambiente local (.venv) + API na porta 8000
+requirements.txt    -> dependências da API em produção (Vercel)
+requirements-dev.txt -> + pyarrow, pytest e google-genai (uso local e testes)
+api/index.py        -> entrada da Vercel (mesmo app FastAPI)
+vercel.json         -> rotas e limites da função na Vercel
+src/api/            -> API (Gustavo)
+  app.py            -> rotas /api/analisar, /api/exemplos, /api/metricas, /api/fila;
+                       serve web/dist (documentado) ou frontend/dist
+  dados.py          -> localiza variante por gene+mudanca_proteina em data/features.parquet
+                       (se houver) ou data/features_mody.tsv; índice em memória
+  adaptador.py      -> consome src/modelo/prever.py quando existir; senão fallback interno
+  modelo_fallback.py-> heurística identificada (AlphaMissense + frequência gnomAD/ABraOM)
+  fila.py           -> escopo VUS, pontuação em lote, prioridade e tempo medido
+  resumo.py         -> DIA: resumo médico pelo Devin ou Gemini, com fallback texto_pronto
+src/modelo/         -> motor real (Alane): prever(), avaliar() e avaliar_lote();
+                       escore normalizado, critérios e prioridade de reanálise
+src/dados/          -> pipeline, validação e enriquecimento AC/AN (Gustavo)
+exemplos/           -> casos.json (a API só lê)
+frontend/           -> código da interface (Laura); o Vite gera o build em web/dist
+web/dist/           -> build versionado; a API o serve sem exigir Node nos jurados
+tests/              -> 70 testes automáticos: API, dados, login e motor (sem chave de IA)
+data/features_mody.tsv -> fonte original com 3.829 linhas
+data/features.parquet  -> 3.469 missense válidas, com AC/AN e sem imputação
+data/quarentena.tsv    -> 340 não missense + 19 p.Met1 + 1 ID inválido, com motivo
+```
+
+**Fallback do modelo:** se `src/modelo/` não estiver disponível, a API usa
+a heurística interna `src/api/modelo_fallback.py` (AlphaMissense como base,
+penalidade por frequência gnomAD total/latina e ABraOM). Ela **não é modelo
+treinado** e fica identificada no cabeçalço `X-Mody-Modelo: fallback_interno`.
+
+## DIA (resumo para o médico)
+
+- **Provedor:** `MODY_DIA_PROVEDOR=devin` (padrão) ou `gemini`. Se só uma chave
+  existir, a DIA usa essa.
+  - **Devin:** `DEVIN_API_KEY` (API v1, chave `apk_`). Cada resumo abre uma sessão
+    curta com saída estruturada, limitada a 1 ACU, que é encerrada logo depois.
+    Tempo máximo: 30 s (`MODY_DEVIN_TIMEOUT_MS`).
+  - **Gemini:** `GEMINI_API_KEY`, modelo `gemini-3.6-flash` (`MODY_GEMINI_MODELO`),
+    raciocínio mínimo (`MODY_GEMINI_RACIOCINIO`) e tempo máximo de 20 s
+    (`MODY_GEMINI_TIMEOUT_MS`).
+- **Rapidez na demo:** o resumo de cada variante fica guardado na memória do
+  servidor, e ao subir a API a DIA prepara em segundo plano os 3 primeiros
+  exemplos (`MODY_DIA_AQUECER_CASOS`; `MODY_GEMINI_AQUECER=0` desliga). Medido
+  com o Devin: caso aquecido em 0,02 s; caso novo em cerca de 17 s.
+- Sem chave, com erro/cota/tempo esgotado, ou com `MODY_GEMINI_DESATIVADO=1`:
+  resumo de **texto pronto** determinístico (`fonte_relatorio: "texto_pronto"`).
+- A resposta vem em texto simples: a formatação Markdown é removida.
+- Os testes automáticos **nunca exigem chave**.
+- O pedido proíbe afirmar diagnóstico, usar siglas de critérios e recomendar
+  qualquer mudança de medicação (inclusive insulina).
+
+## Segurança clínica
+
+`conduta_segura` é fixa: **não interrompa nem ajuste insulina**; sugere
+peptídeo C, autoanticorpos pancreáticos (anti-GAD, IA-2) e teste genético dos
+pais (segregação familiar), sem afirmar diagnóstico. Ferramenta de triagem de
+apoio, não laudo.
+
+## Dados e citação
+
+Features: `data/features.parquet` (GRCh38, 3.469 variantes missense válidas dos
+7 genes: 901 patogênicas/prováveis, 75 benignas/prováveis e 2.493 sem rótulo).
+A fonte original tem 3.829 linhas; 340 não missense, 19 perdas do códon
+inicial (`p.Met1`) e um ID inválido ficam em `data/quarentena.tsv`. Pares gene/mudança duplicados exigem `variante_id` na API.
+ABraOM: uso acadêmico não comercial; citar **Naslavsky et al. 2022**. Não colocar
+arquivos brutos em repositório público.
+
+## Licenças
+
+- **Código deste repositório:** MIT (arquivo [`LICENSE`](../LICENSE)). A licença vale só
+  para o código; os dados de terceiros seguem as licenças abaixo.
+- **AlphaMissense:** as predições atuais estão sob **CC BY 4.0** (Zenodo, versão
+  v3 de 13/03/2024; o código do AlphaMissense é Apache 2.0). A primeira versão
+  (v1, 2023) era CC BY-NC-SA 4.0. Citar Cheng et al., Science 2023.
+- **ABraOM:** a página inicial do ABraOM diz "For Academic use only" (uso
+  comercial só com acordo), e a página de termos cita a licença ODbL. Por
+  segurança, tratamos como **uso acadêmico, não comercial**. Citar
+  **Naslavsky et al. 2022** (Nature Communications, WGS de 1.171 brasileiros).
+  Os arquivos brutos não ficam no repositório.
+- **gnomAD:** dados abertos do Broad Institute; citar a versão usada (v4).
+- **ClinVar:** dados públicos do NCBI/NIH; usado só como gabarito.
+
+## Estado atual / pendências
+
+- [x] FastAPI na porta 8000: `/api/analisar`, `/api/exemplos`, `/api/metricas` e `/api/fila`.
+- [x] Motor de evidências sem treino em `src/modelo/` (ACMG + AlphaMissense + gnomAD/ABraOM),
+  com métricas em `GET /api/metricas`; fallback interno identificado se ele faltar.
+- [x] Dados com `ac_gnomad`, `an_gnomad`, `ac_abraom` e `an_abraom`;
+  19 variantes `p.Met1` na quarentena. Bases brutas fora do repositório.
+- [x] `GET /api/fila` — 2.441 VUS/conflitantes ordenadas por prioridade, com tempo medido.
+- [x] Interface GenDIA em `frontend/`, build versionado em `web/dist` e servido pela API.
+- [x] 53 testes automáticos (`./run.sh teste`): 52 passam e 1 é pulado sem as bases brutas opcionais.
+- [x] `exemplos/casos.json` — 8 casos reais VUS/conflitantes com ABraOM.
+- [x] Ferramentas de IA declaradas: produto × desenvolvimento (ver abaixo).
+- [ ] Outras doenças além de MODY: a API analisa só os 7 genes de MODY.
+- [ ] Integração com prontuário/e-SUS/RNDS: etapa futura, fora do MVP.
+
+## Ferramentas de IA usadas
+
+**No produto** (o que roda para o usuário):
+
+- **AlphaMissense** (Google DeepMind): escores pré-calculados de dano na proteína,
+  usados pelo motor nos critérios PP3/BP4 com os cortes calibrados pelo ClinGen.
+- **Devin** (Cognition) ou **Gemini** (`gemini-3.6-flash`, Google): a DIA, que escreve o
+  resumo para o médico; sem chave
+  ou com falha, a API usa texto pronto.
+
+O motor de evidências é feito de regras (ACMG/AMP) e não é um modelo treinado. O
+ESM-2 **não é usado**: a coluna `esm_delta` existe nos dados, mas o motor não a lê.
+
+**No desenvolvimento** (escrever código, testes e documentação):
+
+- Agentes do **OpenBot** com GLM-5.3, Kimi K2.7 Code, DeepSeek V4.1 Flash e
+  **Claude** (Opus 5.5 e Haiku 5.5).
+- **Claude Code**.
+- **Devin**.
+
+## Interface (GenDIA)
+
+O front fica em `frontend/` (Vite, JavaScript puro, tokens de cor alinhados ao Design System gov.br e VLibras) e o build vai para `web/dist`, que a API serve em http://localhost:8000.
+
+```bash
+./run.sh                      # sobe a API e o front já compilado em :8000
+cd frontend && npm install    # só para desenvolver o front
+npm run dev                   # http://localhost:5173, com /api apontando para a API local
+npm run build                 # gera ../web/dist (rodar antes de cada commit de entrega)
+npm run lint                  # ESLint + verificação de tokens (nenhuma cor literal fora de variables.css)
+```
+
+- `geneticista.html` (conta de laboratório): seletor de doença com pesquisa (botão com seta que abre a lista) (catálogo em `frontend/src/doencas.js`; só MODY está disponível na API, as demais aparecem como "Em breve"); P1 análise de variante (exemplos de `/api/exemplos` ou gene + mudança) com comparação sem × com ABraOM, quadro "Conduta segura" e resumo para o médico com botão Copiar; P3 fila de VUS (`/api/fila`); laudo formal.
+- `clinica.html` (conta de clínica): laudos recebidos com a conduta segura e o resumo para o médico.
+- `home.html`: tela inicial comum às duas contas.
+- Estilos em duas camadas: `frontend/src/styles/variables.css` (cores primitivas e tokens semânticos; o alto contraste só redefine tokens) e `style.css` (componentes, sem cores literais; mobile-first; inclui `@media print`).
+- Acessibilidade: skip links (Alt+1/2/4), alto contraste (Alt+C), zoom do navegador (Ctrl + / Ctrl -), VLibras em todas as telas e impressão do laudo na conta da clínica.
+- Os laudos entre laboratório e clínica ficam no navegador (demonstração); `GenDIA.resetDemo()` no console limpa tudo.
+
+### Login e senha
+
+A API tem login por conta (clínica e laboratório geneticista), em `src/api/auth.py`:
+
+- Senhas guardadas só como hash PBKDF2-HMAC-SHA256 (com salt) em `data/contas_demo.json`; um cookie de sessão assinado por tipo de conta (`HttpOnly`, `SameSite=Lax`, 8 horas), então clínica e laboratório podem estar logados ao mesmo tempo no mesmo navegador; bloqueio após 5 erros em 5 minutos.
+- `./run.sh` liga `GENDIA_AUTH=1`: `/api/analisar`, `/api/fila` e `/api/exemplos` exigem sessão do laboratório (a clínica recebe 403). Sem a variável (testes, desenvolvimento) esses endpoints ficam abertos.
+- **Contas de demonstração** (só para testar; troque antes de qualquer uso real): `laboratorio@gendia.demo` e `clinica@gendia.demo`, senha `gendia-demo-2026`.
+- Nova conta: `.venv/bin/python -m src.api.auth adicionar clinica nome@exemplo.gov.br` (pede a senha sem eco). Em produção use `GENDIA_CONTAS` (arquivo próprio) e `GENDIA_SEGREDO` (segredo fixo das sessões).
+- Limite atual: os laudos entre laboratório e clínica ainda ficam no navegador (localStorage), então o login protege o acesso ao app e à análise, não o armazenamento dos laudos.
