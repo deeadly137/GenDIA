@@ -75,11 +75,11 @@ export const exames = {
   save(list) { store.set('localStorage', KEY_EXAMES, list); },
   reset() { store.del('localStorage', KEY_EXAMES); },
   /* registra a análise como exame "aguardando laudo"; reaproveita um exame aberto da mesma variante */
-  registrar(gene, mudanca, analise) {
+  registrar(gene, mudanca, analise, doenca = 'mody') {
     const list = this.all();
     let ex = list.find(e => e.status === 'aguardando' && e.gene === gene && e.mudanca === mudanca);
     if (!ex) {
-      ex = { id: 'EX-' + String(list.length + 1).padStart(4, '0'), gene, mudanca, status: 'aguardando', criado: hoje(), lido: false };
+      ex = { id: 'EX-' + String(list.length + 1).padStart(4, '0'), doenca, gene, mudanca, status: 'aguardando', criado: hoje(), lido: false };
       list.push(ex);
     }
     ex.classe = analise.classe;

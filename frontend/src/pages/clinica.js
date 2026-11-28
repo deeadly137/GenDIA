@@ -1,3 +1,4 @@
+import { doencaPorId } from '../doencas.js';
 import { h, $, fmtData, requireRole, exames, classeTag } from '../lib.js';
 import { blocoConduta, blocoResumo } from './componentes.js';
 import { reguaPontuacao } from './graficos.js';
@@ -37,7 +38,7 @@ export function paginaClinica() {
         if (!aberto) { exames.marcarLido(e.id); novo.hidden = true; }
       }
     }, h('span', { class: 'icon' }, h('i', { class: 'fas fa-chevron-down', 'aria-hidden': 'true' })),
-      h('span', { class: 'title' }, `${e.id} – ${e.gene} ${e.mudanca} `), classeTag(e.classe));
+      h('span', { class: 'title' }, `${e.id} – ${doencaPorId(e.doenca).nome}: ${e.gene} ${e.mudanca} `), classeTag(e.classe));
     return h('section', { class: 'mb-3', 'aria-label': 'Laudo ' + e.id }, novo, h('div', { class: 'acordeao' }, h('div', { class: 'item' }, cab, corpo)));
   }
 

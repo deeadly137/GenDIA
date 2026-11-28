@@ -1,3 +1,4 @@
+import { doencaPorId } from '../doencas.js';
 import { h, $, fmtData, requireRole, exames, ACCOUNTS, classeTag, statusTag } from '../lib.js';
 
 function cartao(icone, titulo, valor, desc, href, rotuloLink) {
@@ -15,9 +16,10 @@ function tabela(titulo, itens, vazio) {
   sec.append(h('div', { class: 'br-table' },
     h('table', {},
       h('caption', { class: 'sr-only' }, titulo),
-      h('thead', {}, h('tr', {}, ['Exame', 'Variante', 'Classe da IA', 'Situação', 'Data'].map(t => h('th', { scope: 'col' }, t)))),
+      h('thead', {}, h('tr', {}, ['Exame', 'Doença', 'Variante', 'Classe da IA', 'Situação', 'Data'].map(t => h('th', { scope: 'col' }, t)))),
       h('tbody', {}, itens.map(e => h('tr', {},
         h('th', { scope: 'row' }, e.id),
+        h('td', {}, doencaPorId(e.doenca).nome),
         h('td', {}, e.gene, ' ', h('em', {}, e.mudanca)),
         h('td', {}, classeTag(e.classe)),
         h('td', {}, statusTag(e.status)),
@@ -39,7 +41,7 @@ export function paginaHome() {
     h('h1', {}, 'Início'),
     h('p', { class: 'text-up-01' }, clinica
       ? 'Acompanhe as variantes enviadas e receba os laudos formais com o resumo para o médico.'
-      : 'Analise variantes de genes MODY com o filtro populacional brasileiro (ABraOM) e emita o laudo para a clínica.'),
+      : 'Analise variantes de doenças genéticas raras com o filtro populacional brasileiro (ABraOM) e emita o laudo para a clínica.'),
     h('div', { class: 'row mt-4' },
       cartao('fa-vial', 'Exames ativos', ativos.length, clinica ? 'Em análise no laboratório.' : 'Analisados, aguardando o seu laudo.'),
       cartao('fa-check-double', 'Exames concluídos', concluidos.length, 'Com laudo formal enviado.'),

@@ -225,3 +225,17 @@ html.alto-contraste .br-table thead th { border-bottom-color: #ffe600; }
 html.alto-contraste .br-tag.success, html.alto-contraste .br-message.success { border-color: #ffe600 !important; }
 html.alto-contraste .br-tag.success i, html.alto-contraste .br-message.success i { color: #ffe600 !important; }
 html.alto-contraste .prova-escala { border-color: #ffe600; }
+
+/* ===== seletor de doença (lista rolável) ===== */
+.seletor-doenca { margin: 1.5rem 0; }
+.lista-doencas { position: relative; max-height: 15rem; overflow-y: auto; border: 2px solid var(--gb-borda); border-radius: 8px; background: #fff; scroll-snap-type: y proximity; }
+.opcao-doenca { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; align-items: center; width: 100%; text-align: left; padding: .8rem 1rem; background: #fff; border: 0; border-bottom: 1px solid #ddd; font: inherit; color: inherit; cursor: pointer; scroll-snap-align: start; min-height: 44px; }
+.opcao-doenca:last-child { border-bottom: 0; }
+.opcao-doenca:hover { background: #f1f1f1; }
+.opcao-doenca[aria-checked="true"] { background: var(--lima-claro); box-shadow: inset 6px 0 0 var(--lima-esc); }
+.od-nome { font-weight: 700; grid-column: 1; } .od-meta { font-size: .85rem; color: #444; grid-column: 1; } .opcao-doenca .br-tag { grid-column: 2; grid-row: 1 / span 2; white-space: nowrap; }
+.indisponivel .content p { margin-top: .4rem; }
+html.alto-contraste .lista-doencas, html.alto-contraste .opcao-doenca { background: #000; border-color: #ffe600; }
+html.alto-contraste .opcao-doenca[aria-checked="true"] { background: #222; box-shadow: inset 6px 0 0 #ffe600; }
+html.alto-contraste .opcao-doenca:hover { background: #222; }
+html.alto-contraste .od-meta { color: #fff; }

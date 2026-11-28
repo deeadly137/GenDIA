@@ -2,8 +2,7 @@ import { h, $, announce, requireRole, exames, classeTag, fmtEscore, fmtTempo, CL
 import * as api from '../api.js';
 import { blocoConduta, blocoResumo } from './componentes.js';
 import { reguaPontuacao, graficoFila } from './graficos.js';
-
-const GENES = ['ABCC8', 'GCK', 'HNF1A', 'HNF1B', 'HNF4A', 'INS', 'KCNJ11'];
+import { DOENCAS, doencaAtual, doencaPorId, selecionarDoenca } from '../doencas.js';
 
 export function paginaGeneticista() {
   const s = requireRole(['laboratorio']); if (!s) return;
@@ -12,15 +11,64 @@ export function paginaGeneticista() {
   let analiseAtual = null; // { gene, mudanca, varianteId, ex, analise, ms }
   let exemplosCache = null;
   let filaCache = null;
+  let doenca = doencaAtual();
 
   raiz.append(
     h('h1', {}, 'Análise de variantes'),
-    h('p', {}, 'Triagem de variantes em genes de MODY com filtro populacional brasileiro (ABraOM). A decisão e o laudo são sempre do geneticista.'),
+    h('p', {}, 'Triagem de variantes em doenças genéticas raras com filtro populacional brasileiro (ABraOM). A decisão e o laudo são sempre do geneticista.'),
+    seletorDoencas(),
     h('div', { class: 'abas', role: 'tablist', 'aria-label': 'Seções da análise' },
       aba_botao('analisar', 'Analisar variante', 'fa-dna'),
       aba_botao('fila', 'Fila de VUS', 'fa-list-ol')),
     h('div', { id: 'painel-analisar', role: 'tabpanel', 'aria-labelledby': 'aba-analisar' }),
     h('div', { id: 'painel-fila', role: 'tabpanel', 'aria-labelledby': 'aba-fila', hidden: true }));
+
+  /* seletor de doença: lista rolável (radiogroup) com setas do teclado */
+  function seletorDoencas() {
+    const grupo = h('div', { class: 'lista-doencas', role: 'radiogroup', 'aria-labelledby': 'h-doenca', tabindex: '-1' });
+    const opcoes = DOENCAS.map(d => h('button', {
+      type: 'button', class: 'opcao-doenca', role: 'radio', 'data-id': d.id, 'aria-checked': 'false', tabindex: '-1',
+      onclick: () => escolher(d.id),
+      onkeydown: ev => {
+        const i = DOENCAS.findIndex(x => x.id === d.id);
+        const prox = ev.key === 'ArrowDown' || ev.key === 'ArrowRight' ? i + 1 : ev.key === 'ArrowUp' || ev.key === 'ArrowLeft' ? i - 1 : null;
+        if (prox == null) return;
+        ev.preventDefault();
+        const alvo = DOENCAS[(prox + DOENCAS.length) % DOENCAS.length];
+        escolher(alvo.id); $('[data-id="' + alvo.id + '"]', grupo).focus();
+      }
+    },
+      h('span', { class: 'od-nome' }, d.nome),
+      h('span', { class: 'od-meta' }, `${d.area} · ${d.genes.join(', ')}`),
+      d.disponivel
+        ? h('span', { class: 'br-tag status success' }, h('i', { class: 'fas fa-check-circle', 'aria-hidden': 'true' }), ' Disponível')
+        : h('span', { class: 'br-tag status info' }, h('i', { class: 'fas fa-clock', 'aria-hidden': 'true' }), ' Em breve')));
+    grupo.append(...opcoes);
+    return h('section', { class: 'seletor-doenca', 'aria-labelledby': 'h-doenca' },
+      h('h2', { id: 'h-doenca', class: 'text-up-02' }, 'Doença em análise'),
+      h('p', { class: 'text-down-01' }, `${DOENCAS.length} doenças. Role a lista para escolher.`),
+      grupo);
+  }
+
+  function marcarSeletor() {
+    document.querySelectorAll('.opcao-doenca').forEach(b => {
+      const sel = b.dataset.id === doenca.id;
+      b.setAttribute('aria-checked', String(sel));
+      b.tabIndex = sel ? 0 : -1;
+      if (sel) { const g = b.parentElement; g.scrollTop = Math.max(0, b.offsetTop - g.clientHeight / 2 + b.offsetHeight / 2); }
+    });
+  }
+
+  function escolher(id) {
+    if (id === doenca.id) return;
+    selecionarDoenca(id);
+    doenca = doencaPorId(id);
+    marcarSeletor();
+    analiseAtual = null; filaCache = null;
+    resultado.textContent = ''; erro.textContent = ''; status.textContent = '';
+    aplicarDoenca();
+    announce(`Doença selecionada: ${doenca.nome}.` + (doenca.disponivel ? '' : ' Ainda não disponível.'));
+  }
 
   function aba_botao(id, texto, icone) {
     return h('button', {
@@ -41,7 +89,7 @@ export function paginaGeneticista() {
       $('#aba-' + a).tabIndex = sel ? 0 : -1;
       $('#painel-' + a).hidden = !sel;
     }
-    if (id === 'fila' && !filaCache) carregarFila();
+    if (id === 'fila') { if (!doenca.disponivel) filaIndisponivel(); else if (!filaCache) carregarFila(); }
   }
 
   /* ======================= P1: análise ======================= */
@@ -53,19 +101,23 @@ export function paginaGeneticista() {
 
   const form = h('form', { class: 'form-analise', novalidate: true, 'aria-labelledby': 'h-form' },
     h('h2', { id: 'h-form', class: 'text-up-02' }, 'Escolha um exemplo ou digite a variante'),
+    h('p', { id: 'genes-doenca', class: 'text-down-01' }),
     listaExemplos,
     h('div', { class: 'linha-campos' },
       h('div', { class: 'campo' },
         h('label', { for: 'gene' }, 'Gene'),
-        h('input', { id: 'gene', name: 'gene', list: 'lista-genes', autocomplete: 'off', required: true, placeholder: 'GCK' }),
-        h('datalist', { id: 'lista-genes' }, GENES.map(g => h('option', { value: g })))),
+        h('input', { id: 'gene', name: 'gene', list: 'lista-genes', autocomplete: 'off', required: true }),
+        h('datalist', { id: 'lista-genes' })),
       h('div', { class: 'campo' },
         h('label', { for: 'mudanca' }, 'Mudança na proteína'),
         h('input', { id: 'mudanca', name: 'mudanca', autocomplete: 'off', required: true, placeholder: 'p.Ala454Glu', 'aria-describedby': 'ajuda-mudanca' }),
         h('small', { id: 'ajuda-mudanca', class: 'text-down-01' }, 'Formato p.Arg43His (troca de um aminoácido).')),
       h('button', { class: 'br-button primary', type: 'submit', id: 'btn-analisar' }, h('i', { class: 'fas fa-search mr-1', 'aria-hidden': 'true' }), 'Analisar')),
     erro, status);
-  painel.append(form, resultado);
+  const avisoIndisp = h('div', { class: 'br-message info indisponivel', role: 'status' },
+    h('div', { class: 'icon' }, h('i', { class: 'fas fa-clock fa-lg', 'aria-hidden': 'true' })),
+    h('div', { class: 'content' }, h('strong', { id: 'indisp-titulo' }), h('p', { id: 'indisp-texto', class: 'mb-0' })));
+  painel.append(avisoIndisp, form, resultado);
 
   form.addEventListener('submit', ev => {
     ev.preventDefault();
@@ -82,7 +134,7 @@ export function paginaGeneticista() {
     $('#btn-analisar').disabled = true;
     try {
       const { analise, ms } = await api.analisar(gene, mudanca, varianteId);
-      const ex = exames.registrar(gene, mudanca, analise);
+      const ex = exames.registrar(gene, mudanca, analise, doenca.id);
       analiseAtual = { gene, mudanca, varianteId, ex, analise, ms };
       status.textContent = '';
       renderResultado();
@@ -188,19 +240,51 @@ export function paginaGeneticista() {
       h('div', { class: 'content' }, h('strong', {}, `Laudo ${ex.id} enviado à clínica. `), ex.laudo.conclusao));
   }
 
-  api.exemplos().then(casos => {
-    exemplosCache = casos;
+  function carregarExemplos() {
     listaExemplos.textContent = '';
-    if (!casos.length) { listaExemplos.append(h('span', { class: 'text-down-01' }, 'Sem exemplos disponíveis. Digite a variante.')); return; }
-    casos.forEach(c => listaExemplos.append(h('button', {
-      type: 'button', class: 'br-button secondary small mr-2 mb-2', title: c.descricao || null,
-      onclick: () => executar(c.gene, c.mudanca, c.varianteId)
-    }, `${c.gene} ${c.mudanca}`)));
-  }).catch(e => {
-    listaExemplos.textContent = '';
-    listaExemplos.append(h('span', { class: 'text-down-01' }, 'Não foi possível carregar os exemplos. Digite a variante abaixo.'));
-    if (e.status === 0) erro.textContent = api.mensagemErro(e);
-  });
+    if (!doenca.disponivel) return;
+    listaExemplos.append(h('span', { class: 'text-down-01' }, 'Carregando exemplos…'));
+    api.exemplos().then(casos => {
+      if (!doenca.disponivel) return;
+      exemplosCache = casos;
+      listaExemplos.textContent = '';
+      if (!casos.length) { listaExemplos.append(h('span', { class: 'text-down-01' }, 'Sem exemplos disponíveis. Digite a variante.')); return; }
+      casos.forEach(c => listaExemplos.append(h('button', {
+        type: 'button', class: 'br-button secondary small mr-2 mb-2', title: c.descricao || null,
+        onclick: () => executar(c.gene, c.mudanca, c.varianteId)
+      }, `${c.gene} ${c.mudanca}`)));
+    }).catch(e => {
+      listaExemplos.textContent = '';
+      listaExemplos.append(h('span', { class: 'text-down-01' }, 'Não foi possível carregar os exemplos. Digite a variante abaixo.'));
+      if (e.status === 0) erro.textContent = api.mensagemErro(e);
+    });
+  }
+
+  function filaIndisponivel() {
+    painelFila.textContent = '';
+    painelFila.append(h('div', { class: 'br-message info indisponivel', role: 'status' },
+      h('div', { class: 'icon' }, h('i', { class: 'fas fa-clock fa-lg', 'aria-hidden': 'true' })),
+      h('div', { class: 'content' }, h('strong', {}, `${doenca.nome}: em breve`), h('p', { class: 'mb-0' }, 'A fila de VUS dessa doença ainda não está disponível. Escolha outra doença na lista.'))));
+  }
+
+  /* ajusta a tela inteira à doença escolhida */
+  function aplicarDoenca() {
+    const ok = doenca.disponivel;
+    form.hidden = !ok;
+    avisoIndisp.hidden = ok;
+    $('#indisp-titulo').textContent = `${doenca.nome}: em breve`;
+    $('#indisp-texto').textContent = `A análise de ${doenca.nome} (genes ${doenca.genes.join(', ')}) ainda não está disponível: a API hoje analisa apenas diabetes MODY. Escolha outra doença na lista para continuar.`;
+    $('#lista-genes').replaceChildren(...doenca.genes.map(g => h('option', { value: g })));
+    $('#gene').placeholder = doenca.genes[0];
+    $('#mudanca').placeholder = doenca.exemploMudanca || 'p.Arg43His';
+    $('#genes-doenca').textContent = `Genes de ${doenca.nome}: ${doenca.genes.join(', ')}.`;
+    form.elements.gene.value = ''; form.elements.mudanca.value = '';
+    carregarExemplos();
+    if (aba === 'fila') {
+      if (ok) carregarFila();
+      else filaIndisponivel();
+    }
+  }
 
   /* ======================= P3: fila de VUS ======================= */
   const painelFila = $('#painel-fila');
@@ -253,5 +337,7 @@ export function paginaGeneticista() {
     executar(i.gene, i.mudanca, i.varianteId);
   }
 
+  marcarSeletor();
+  aplicarDoenca();
   mostrarAba(aba);
 }
