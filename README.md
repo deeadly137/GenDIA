@@ -282,8 +282,10 @@ a lê.
 - Poucas benignas no gabarito (75), o que limita a especificidade medida.
 - O `escore` é pontuação normalizada, **não é probabilidade**.
 - Ferramenta de **apoio à triagem, não laudo**.
-- Contas de demonstração; os laudos entre laboratório e clínica ficam no
-  navegador (localStorage); sem integração com prontuário, e-SUS ou RNDS.
+- Contas de demonstração. O laboratório envia o laudo ao e-mail de uma clínica cadastrada
+  (`POST /api/laudos`) e a clínica lê só os laudos da própria conta (`GET /api/laudos`). Os laudos
+  ficam em `data/laudos.json` (fora do git, sem banco de dados); os exames em análise ficam no
+  navegador do laboratório. Sem integração com prontuário, e-SUS ou RNDS.
 - O tempo manual por VUS (~30 min) vem de genes de câncer.
 - ABraOM: **uso acadêmico, não comercial**; os arquivos brutos não ficam no repo.
 

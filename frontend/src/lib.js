@@ -96,11 +96,6 @@ export const exames = {
     this.save(list);
     return ex;
   },
-  /* laudos concluídos que uma clínica pode ver: os enviados ao e-mail dela (laudos antigos, sem destino, aparecem para todas) */
-  daClinica(email) {
-    const eu = normalizarEmail(email);
-    return this.all().filter(e => e.status !== 'concluido' || !e.clinicaEmail || e.clinicaEmail === eu);
-  },
   assinar(id, laudo, clinicaEmail) {
     const list = this.all();
     const ex = list.find(e => e.id === id);

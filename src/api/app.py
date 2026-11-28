@@ -30,6 +30,7 @@ from .dados import (
     para_float,
 )
 from .auth import exigir, router as router_auth
+from .laudos import router as router_laudos
 from .fila import montar_fila
 from src.dados.escopo import mudanca_missense
 from .resumo import CONDUCTA_SEGURA, gerar_resumo
@@ -142,6 +143,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(router_auth)
+app.include_router(router_laudos)
 
 
 def _relatorio_geneticista(gene: str, mudanca: str, resultado: dict) -> str:

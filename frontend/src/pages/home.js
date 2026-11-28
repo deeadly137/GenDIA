@@ -1,5 +1,6 @@
 import { doencaPorId } from '../doencas.js';
 import { laco, seta } from './decor.js';
+import * as api from '../api.js';
 import { h, $, fmtData, requireRole, exames, ACCOUNTS, classeTag, classeDecidida, statusTag } from '../lib.js';
 
 function cartao(icone, titulo, valor, desc, href, rotuloLink, larga) {
@@ -51,28 +52,35 @@ export function paginaHome() {
   const raiz = $('#home-conteudo');
   const clinica = s.tipo === 'clinica';
   const destino = ACCOUNTS[s.tipo].pagina;
-  // clínica: "Laudos não lidos"; laboratório: tudo que aguarda decisão já está em "Exames ativos para decisão"
-  const rotuloAtivos = clinica ? 'Exames ativos' : 'Exames ativos para decisão';
+  // laboratório: tudo que aguarda decisão está em "Exames ativos para decisão" (exames do navegador);
+  // clínica: só os laudos enviados ao e-mail da conta, vindos do servidor
+  let laudosClinica = [];
 
   function desenhar() {
-    const todos = clinica ? exames.daClinica(s.email) : exames.all();
-    const ativos = todos.filter(e => e.status !== 'concluido');
+    const todos = clinica ? laudosClinica : exames.all();
+    const ativos = clinica ? [] : todos.filter(e => e.status !== 'concluido');
     const concluidos = todos.filter(e => e.status === 'concluido');
     const naoLidos = concluidos.filter(e => !e.lido);
     raiz.replaceChildren(
       clinica ? heroClinica() : h('h1', {}, 'Início'),
       h('div', { class: 'row mt-4' },
-        cartao('fa-vial', rotuloAtivos, ativos.length, clinica ? 'Em análise no laboratório.' : 'Analisados, aguardando a sua decisão e o seu laudo.',
-          clinica ? null : destino, 'Abrir análises', !clinica),
-        cartao('fa-check-double', 'Exames concluídos', concluidos.length, 'Com laudo formal enviado.', null, null, !clinica),
+        !clinica && cartao('fa-vial', 'Exames ativos para decisão', ativos.length, 'Analisados, aguardando a sua decisão e o seu laudo.', destino, 'Abrir análises', true),
+        cartao('fa-check-double', clinica ? 'Laudos recebidos' : 'Exames concluídos', concluidos.length, clinica ? 'Laudos formais enviados à sua clínica.' : 'Com laudo formal enviado.', null, null, !clinica),
         clinica && cartao('fa-bell', 'Laudos não lidos', naoLidos.length, 'Laudos que você ainda não abriu.', destino, 'Abrir laudos')),
-      tabela(rotuloAtivos, ativos, clinica ? 'Nenhum exame em análise no momento.' : 'Nenhuma análise pendente. Analise uma variante para começar.', clinica),
-      tabela('Exames concluídos', concluidos, 'Nenhum laudo enviado ainda.', clinica),
+      clinica ? '' : tabela('Exames ativos para decisão', ativos, 'Nenhuma análise pendente. Analise uma variante para começar.', clinica),
+      tabela(clinica ? 'Laudos recebidos' : 'Exames concluídos', concluidos, clinica ? 'Nenhum laudo recebido ainda.' : 'Nenhum laudo enviado ainda.', clinica),
       clinica ? tabela('Laudos não lidos', naoLidos, 'Nenhum laudo não lido.', clinica) : '',
       h('a', { class: 'br-button primary mt-2', href: destino }, clinica ? 'Abrir laudos recebidos' : 'Analisar uma variante'));
   }
 
   desenhar();
-  // atualiza sozinha quando outra aba (o laboratório) enviar um laudo
-  window.addEventListener('storage', ev => { if (ev.key === 'gendia.exames' || ev.key === null) desenhar(); });
+  if (clinica) {
+    const carregar = () => api.laudos().then(l => { laudosClinica = l; desenhar(); }).catch(() => null);
+    carregar();
+    setInterval(() => { if (!document.hidden) carregar(); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) carregar(); });
+  } else {
+    // atualiza sozinha quando outra aba do laboratório mudar os exames
+    window.addEventListener('storage', ev => { if (ev.key === 'gendia.exames' || ev.key === null) desenhar(); });
+  }
 }

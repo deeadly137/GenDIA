@@ -125,3 +125,19 @@ export const login = (tipo, email, senha) => pedir('/api/login', {
 });
 export const logout = tipo => pedir('/api/logout?tipo=' + encodeURIComponent(tipo), { method: 'POST' }).catch(() => null);
 export const sessao = tipo => pedir('/api/sessao?tipo=' + encodeURIComponent(tipo));
+
+/* ---------- laudos guardados no servidor: o laboratório envia ao e-mail da clínica, a clínica lê os dela ---------- */
+const JSON_POST = corpo => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+export const clinicas = () => pedir('/api/clinicas').then(r => r.clinicas || []);
+export const enviarLaudo = corpo => pedir('/api/laudos', JSON_POST(corpo));
+export const marcarLaudoLido = id => pedir('/api/laudos/' + encodeURIComponent(id) + '/lido', { method: 'POST' });
+
+/* laudo do servidor no mesmo formato dos exames locais, para as telas da clínica reaproveitarem os componentes */
+export async function laudos() {
+  const r = await pedir('/api/laudos');
+  return (r.laudos || []).map(l => ({
+    id: l.exame_id, laudoId: l.id, doenca: l.doenca, gene: l.gene, mudanca: l.mudanca, status: 'concluido',
+    classe: l.classe_ia, classeFinal: l.classe_final || undefined, liberado: l.liberado, lido: l.lido, analise: l.analise || undefined,
+    laudo: { decisao: l.decisao, classeFinal: l.classe_final, conclusao: l.conclusao, recomendacao: l.recomendacao, geneticista: l.geneticista }
+  }));
+}
