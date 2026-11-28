@@ -55,7 +55,7 @@ export function paginaHome() {
   const rotuloAtivos = clinica ? 'Exames ativos' : 'Exames ativos para decisão';
 
   function desenhar() {
-    const todos = exames.all();
+    const todos = clinica ? exames.daClinica(s.email) : exames.all();
     const ativos = todos.filter(e => e.status !== 'concluido');
     const concluidos = todos.filter(e => e.status === 'concluido');
     const naoLidos = concluidos.filter(e => !e.lido);

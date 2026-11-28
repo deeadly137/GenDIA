@@ -9,7 +9,7 @@ export function paginaClinica() {
 
   function render() {
     raiz.textContent = '';
-    const laudos = exames.all().filter(e => e.status === 'concluido').sort((a, b) => (b.liberado || '').localeCompare(a.liberado || ''));
+    const laudos = exames.daClinica(s.email).filter(e => e.status === 'concluido').sort((a, b) => (b.liberado || '').localeCompare(a.liberado || ''));
     raiz.append(h('h1', {}, 'Laudos recebidos'),
       h('p', {}, 'Laudos formais assinados por geneticistas, com o resumo para o médico que acompanha o paciente. A IA apoia a triagem e não substitui o laudo nem a avaliação médica.'));
     if (!laudos.length) { raiz.append(h('p', { class: 'br-message info-vazio' }, 'Nenhum laudo liberado ainda.')); return; }
