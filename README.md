@@ -7,8 +7,20 @@ Piloto com os 7 genes do diabetes MODY (**GCK, HNF1A, HNF4A, HNF1B, INS, ABCC8,
 KCNJ11**). Duas IAs: a **Gen** analisa a variante e a **DIA** explica o resultado.
 **A IA sugere; o geneticista decide.** Hack IA Brasil 2026, track Saúde.
 
-**Versão online: https://gendia-ochre.vercel.app** · contas de demonstração, senha
-`gendia-demo-2026`: `laboratorio@gendia.demo` (geneticista) e `clinica@gendia.demo`.
+**Versão online: https://gendia-ochre.vercel.app**
+
+### Contas de demonstração
+
+Valem na versão online e ao rodar localmente (`./run.sh`, http://localhost:8000).
+São contas só para teste; os dados não são de pacientes reais.
+
+| Conta | E-mail | Senha | O que faz |
+|---|---|---|---|
+| **Laboratório** (geneticista) | `laboratorio@gendia.demo` | `gendia-demo-2026` | analisa variantes, vê a fila de VUS, assina e envia o laudo |
+| **Clínica** | `clinica@gendia.demo` | `gendia-demo-2026` | recebe os laudos enviados ao seu e-mail e vê a decisão do geneticista |
+
+As duas podem ficar logadas ao mesmo tempo no mesmo navegador. Após 5 erros de
+senha em 5 minutos o login é bloqueado temporariamente.
 
 ### Teste em 2 minutos
 
