@@ -96,3 +96,16 @@ def test_api_protegida_com_gendia_auth(cliente, monkeypatch):
     cliente.post("/api/login", json=LAB)
     assert cliente.get("/api/exemplos").status_code == 200
     assert cliente.post("/api/analisar", json={"gene": "GCK", "mudanca": "p.Ala454Glu"}).status_code == 200
+
+
+def test_clinica_e_laboratorio_logados_ao_mesmo_tempo(cliente, monkeypatch):
+    monkeypatch.setenv("GENDIA_AUTH", "1")
+    cliente.post("/api/login", json=LAB)
+    cliente.post("/api/login", json=CLINICA)  # entrar como clínica não derruba o laboratório
+    assert cliente.get("/api/sessao?tipo=laboratorio").json()["tipo"] == "laboratorio"
+    assert cliente.get("/api/sessao?tipo=clinica").json()["tipo"] == "clinica"
+    assert cliente.get("/api/exemplos").status_code == 200
+    cliente.post("/api/logout?tipo=laboratorio")  # sair de uma conta mantém a outra
+    assert cliente.get("/api/sessao?tipo=laboratorio").status_code == 401
+    assert cliente.get("/api/sessao?tipo=clinica").status_code == 200
+    assert cliente.get("/api/exemplos").status_code == 403

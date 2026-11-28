@@ -2,7 +2,9 @@
 
 - Contas: arquivo JSON (``GENDIA_CONTAS``; padrão ``data/contas_demo.json``) com a senha só como
   hash PBKDF2-HMAC-SHA256 (salt por conta). Nenhuma senha em texto puro no repositório.
-- Sessão: cookie assinado (HMAC-SHA256), ``HttpOnly`` e ``SameSite=Lax``, válido por 8 horas.
+- Sessão: um cookie assinado (HMAC-SHA256) por tipo de conta (``gendia_sessao_clinica`` e
+  ``gendia_sessao_laboratorio``), ``HttpOnly`` e ``SameSite=Lax``, válidos por 8 horas. Assim clínica e
+  laboratório podem estar logados ao mesmo tempo no mesmo navegador (como na demo).
   O segredo vem de ``GENDIA_SEGREDO``; sem ele, é aleatório a cada partida (sessões caem ao reiniciar).
 - Proteção contra tentativas em massa: 5 erros por IP+e-mail em 5 minutos bloqueiam por 5 minutos.
 - ``GENDIA_AUTH=1`` (definido pelo ``run.sh``) exige sessão do laboratório em /api/analisar, /api/fila
@@ -28,7 +30,7 @@ from pydantic import BaseModel, Field
 from .dados import RAIZ
 
 TIPOS = ("clinica", "laboratorio")
-COOKIE = "gendia_sessao"
+COOKIE_PREFIXO = "gendia_sessao_"
 SESSAO_SEGUNDOS = 8 * 3600
 ITERACOES = 600_000
 MAX_ERROS = 5
@@ -101,8 +103,17 @@ def ler_token(token: str | None) -> dict | None:
     return {"tipo": dados["t"], "email": dados["e"]}
 
 
-def sessao_atual(request: Request) -> dict | None:
-    return ler_token(request.cookies.get(COOKIE))
+def _cookie(tipo: str) -> str:
+    return COOKIE_PREFIXO + tipo
+
+
+def sessao_atual(request: Request, tipo: str | None = None) -> dict | None:
+    """Sessão do tipo pedido; sem tipo, a primeira válida (laboratório, depois clínica)."""
+    for t in ([tipo] if tipo else list(TIPOS[::-1])):
+        dados = ler_token(request.cookies.get(_cookie(t)))
+        if dados and dados["tipo"] == t:
+            return dados
+    return None
 
 
 def exigir(*tipos: str):
@@ -110,12 +121,13 @@ def exigir(*tipos: str):
     def dependencia(request: Request) -> dict | None:
         if os.environ.get("GENDIA_AUTH", "0") != "1":
             return None
-        sessao = sessao_atual(request)
-        if not sessao:
-            raise HTTPException(status_code=401, detail="Faça login para continuar.")
-        if sessao["tipo"] not in tipos:
+        for t in tipos:
+            dados = sessao_atual(request, t)
+            if dados:
+                return dados
+        if sessao_atual(request):  # logado, mas com outro tipo de conta
             raise HTTPException(status_code=403, detail="Sua conta não tem acesso a este recurso.")
-        return sessao
+        raise HTTPException(status_code=401, detail="Faça login para continuar.")
     return dependencia
 
 
@@ -150,20 +162,22 @@ def login(pedido: PedidoLogin, request: Request, response: Response) -> dict:
         _erros.setdefault(chave, []).append(time.time())
         raise HTTPException(status_code=401, detail=MSG_CREDENCIAIS)
     _erros.pop(chave, None)
-    response.set_cookie(COOKIE, criar_token(pedido.tipo, email), max_age=SESSAO_SEGUNDOS, httponly=True,
+    response.set_cookie(_cookie(pedido.tipo), criar_token(pedido.tipo, email), max_age=SESSAO_SEGUNDOS, httponly=True,
                         samesite="lax", secure=request.url.scheme == "https", path="/")
     return {"tipo": pedido.tipo, "email": email}
 
 
 @router.post("/logout")
-def logout(response: Response) -> dict:
-    response.delete_cookie(COOKIE, path="/")
+def logout(response: Response, tipo: str | None = None) -> dict:
+    """Encerra a sessão do tipo informado (?tipo=clinica); sem tipo, encerra as duas."""
+    for t in ([tipo] if tipo in TIPOS else TIPOS):
+        response.delete_cookie(_cookie(t), path="/")
     return {"ok": True}
 
 
 @router.get("/sessao")
-def sessao(request: Request) -> dict:
-    s = sessao_atual(request)
+def sessao(request: Request, tipo: str | None = None) -> dict:
+    s = sessao_atual(request, tipo if tipo in TIPOS else None)
     if not s:
         raise HTTPException(status_code=401, detail="Sem sessão ativa.")
     return s

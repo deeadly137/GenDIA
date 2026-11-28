@@ -7,8 +7,9 @@ export function paginaLogin() {
   const aviso = $('#aviso-login');
   const botao = form.querySelector('button[type="submit"]');
 
-  // já tem sessão válida no servidor? vai direto para a Home
-  api.sessao().then(s => { session.set(s); location.replace('home.html'); }).catch(() => session.clear());
+  // esta aba já entrou e o servidor ainda reconhece a sessão? vai direto para a Home
+  const atual = session.get();
+  if (atual) api.sessao(atual.tipo).then(() => location.replace('home.html')).catch(() => session.clear());
 
   if (new URLSearchParams(location.search).get('expirou')) {
     aviso.textContent = 'Sua sessão terminou. Entre novamente.';

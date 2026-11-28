@@ -39,7 +39,8 @@ export function announce(msg) {
 export const CLASSES = {
   provavelmente_patogenica: { texto: 'Provavelmente patogênica', icone: 'fa-exclamation-triangle', cls: 'danger' },
   vus_mantida: { texto: 'VUS mantida', icone: 'fa-question-circle', cls: 'warning' },
-  provavelmente_benigna: { texto: 'Provavelmente benigna', icone: 'fa-check-circle', cls: 'success' }
+  provavelmente_benigna: { texto: 'Provavelmente benigna', icone: 'fa-check-circle', cls: 'success' },
+  inconclusivo: { texto: 'Inconclusivo', icone: 'fa-question-circle', cls: 'warning' }
 };
 export function classeTag(classe) {
   const c = CLASSES[classe] || { texto: classe || 'Sem classe', icone: 'fa-question-circle', cls: 'info' };
@@ -49,6 +50,13 @@ export function statusTag(status) {
   return status === 'concluido'
     ? h('span', { class: 'br-tag status success' }, h('i', { class: 'fas fa-check-circle', 'aria-hidden': 'true' }), ' Laudo enviado')
     : h('span', { class: 'br-tag status warning' }, h('i', { class: 'fas fa-hourglass-half', 'aria-hidden': 'true' }), ' Aguardando laudo');
+}
+
+/* decisão do geneticista (o que a clínica vê), nunca a sugestão da IA; laudos antigos caem na decisão registrada */
+export function classeDecidida(ex) {
+  if (ex.classeFinal) return ex.classeFinal;
+  const d = ex.laudo && ex.laudo.decisao;
+  return d === 'concordo' ? ex.classe : d === 'inconclusivo' ? 'inconclusivo' : null;
 }
 
 /* ---------- conta e sessão (demonstração, sem autenticação real) ---------- */
@@ -92,6 +100,7 @@ export const exames = {
     const ex = list.find(e => e.id === id);
     if (!ex) return null;
     ex.status = 'concluido'; ex.liberado = hoje(); ex.lido = false; ex.laudo = laudo;
+    ex.classeFinal = laudo.classeFinal;
     this.save(list);
     return ex;
   },

@@ -2,6 +2,7 @@ import { h, $, announce, requireRole, exames, classeTag, fmtEscore, fmtTempo, CL
 import * as api from '../api.js';
 import { blocoConduta, blocoResumo } from './componentes.js';
 import { reguaPontuacao, graficoFila } from './graficos.js';
+import { nomeCriterio, ptNum } from '../textos.js';
 import { DOENCAS, doencaAtual, doencaPorId, selecionarDoenca } from '../doencas.js';
 
 export function paginaGeneticista() {
@@ -9,7 +10,6 @@ export function paginaGeneticista() {
   const raiz = $('#gen-conteudo');
   let aba = location.hash === '#fila' ? 'fila' : 'analisar';
   let analiseAtual = null; // { gene, mudanca, varianteId, ex, analise, ms }
-  let exemplosCache = null;
   let filaCache = null;
   let doenca = doencaAtual();
   const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -212,21 +212,20 @@ export function paginaGeneticista() {
   function renderResultado() {
     const { gene, mudanca, ex, analise: a, ms } = analiseAtual;
     resultado.textContent = '';
-    const classeIA = CLASSES[a.classe] ? CLASSES[a.classe].texto.toLowerCase() : 'sem classe';
+    const cls = CLASSES[a.classe] || { texto: 'sem classe', icone: 'fa-question-circle', cls: 'info' };
     resultado.append(
       h('section', { class: 'cartao-resultado', 'aria-labelledby': 'h-resultado' },
         h('div', { class: 'resumo-topo' },
-          h('h2', { id: 'h-resultado', class: 'text-up-02 m-0' }, `${gene} `, h('em', {}, mudanca)),
-          classeTag(a.classe)),
+          h('h2', { id: 'h-resultado', class: 'text-up-02 m-0' }, `${gene} `, h('em', {}, mudanca))),
         h('p', { class: 'text-down-01' }, `Exame ${ex.id} · analisado em ${fmtTempo(ms)}.`),
+        h('p', { class: `sugestao-ia sugestao-${cls.cls}` }, h('i', { class: `fas ${cls.icone} mr-1`, 'aria-hidden': 'true' }), 'Sugestão da IA: ', h('strong', {}, cls.texto)),
+        h('p', { class: 'frase-decisao' }, 'A IA sugere, o geneticista decide.'),
         comparacao(a),
         a.pontos != null && h('p', {}, h('strong', {}, 'Pontos de evidência (ACMG/AMP): '), (a.pontos > 0 ? '+' : '') + a.pontos, '. ', h('strong', {}, 'Prioridade de reanálise: '), a.prioridade != null ? String(a.prioridade) : '—', '.'),
-        h('p', { class: 'text-down-01' }, `A IA classificou como ${classeIA}. É uma sugestão: o laudo é do geneticista.`),
-        fatores(a),
-        criterios(a)),
+        fatores(a)),
       blocoConduta(a.condutaSegura),
       blocoResumo(a),
-      a.relatorioGeneticista && h('details', { class: 'relatorio-gen' }, h('summary', {}, 'Relatório técnico para o geneticista'), h('p', {}, a.relatorioGeneticista)),
+      a.relatorioGeneticista && h('details', { class: 'relatorio-gen' }, h('summary', {}, 'Relatório técnico para o geneticista'), h('p', {}, ptNum(a.relatorioGeneticista))),
       ex.status === 'concluido' ? laudoEnviado(ex) : formLaudo(ex));
   }
 
@@ -252,15 +251,7 @@ export function paginaGeneticista() {
     if (!a.fatores.length) return null;
     return h('div', {},
       h('h3', { class: 'text-up-01' }, 'Fatores considerados'),
-      h('ul', { class: 'lista-fatores' }, a.fatores.map(f => h('li', {}, h('strong', {}, f.nome), ': ', String(f.efeito)))));
-  }
-
-  function criterios(a) {
-    if (!a.criterios.length) return null;
-    return h('div', {},
-      h('h3', { class: 'text-up-01' }, 'Critérios aplicados'),
-      h('ul', { class: 'lista-fatores' }, a.criterios.map(c => h('li', {},
-        typeof c === 'string' ? c : [c.codigo || c.criterio || c.nome, c.descricao || c.motivo || c.efeito].filter(Boolean).join(': ')))));
+      h('ul', { class: 'lista-fatores' }, a.fatores.map(f => h('li', {}, h('strong', {}, nomeCriterio(f.nome)), ': ', ptNum(f.efeito)))));
   }
 
   /* laudo formal do geneticista */
@@ -271,6 +262,11 @@ export function paginaGeneticista() {
         h('legend', {}, 'Sua decisão sobre a sugestão da IA'),
         [['concordo', 'Concordo com a sugestão da IA'], ['discordo', 'Discordo e vou corrigir a conclusão'], ['inconclusivo', 'Inconclusivo, solicitar exame complementar']]
           .map(([v, t]) => h('div', { class: 'br-radio' }, h('input', { id: 'dec-' + v, type: 'radio', name: 'decisao', value: v }), h('label', { for: 'dec-' + v }, t)))),
+      h('div', { class: 'campo', id: 'bloco-classe-final', hidden: true },
+        h('label', { for: 'classe-final' }, 'Qual é a sua classificação?'),
+        h('select', { id: 'classe-final', name: 'classeFinal' },
+          h('option', { value: '' }, 'Escolha…'),
+          ['provavelmente_patogenica', 'vus_mantida', 'provavelmente_benigna'].map(k => h('option', { value: k }, CLASSES[k].texto)))),
       h('div', { class: 'br-textarea mb-3' },
         h('label', { for: 'conclusao' }, 'Conclusão do laudo'),
         h('textarea', { id: 'conclusao', name: 'conclusao', rows: '3' }, `${ex.gene} ${ex.mudanca}: ${CLASSES[ex.classe] ? CLASSES[ex.classe].texto.toLowerCase() : ''}.`)),
@@ -279,14 +275,28 @@ export function paginaGeneticista() {
         h('textarea', { id: 'recomendacao', name: 'recomendacao', rows: '3' })),
       h('p', { class: 'erro', id: 'erro-laudo', role: 'alert' }),
       h('button', { class: 'br-button primary', type: 'submit' }, h('i', { class: 'fas fa-paper-plane mr-1', 'aria-hidden': 'true' }), 'Assinar e enviar à clínica'));
+    /* a conclusão pré-preenchida acompanha a decisão (e só muda enquanto o texto não foi editado à mão) */
+    const textoAuto = () => {
+      const d = f.elements.decisao.value;
+      const k = d === 'discordo' ? f.elements.classeFinal.value : d === 'inconclusivo' ? 'inconclusivo' : ex.classe;
+      return `${ex.gene} ${ex.mudanca}: ${CLASSES[k] ? CLASSES[k].texto.toLowerCase() : 'classificação a definir'}.`;
+    };
+    let ultimoAuto = f.elements.conclusao.value;
+    f.addEventListener('change', () => {
+      $('#bloco-classe-final', f).hidden = f.elements.decisao.value !== 'discordo';
+      if (f.elements.conclusao.value === ultimoAuto) { ultimoAuto = textoAuto(); f.elements.conclusao.value = ultimoAuto; }
+    });
     f.addEventListener('submit', ev => {
       ev.preventDefault();
       const fd = new FormData(f);
       const e = $('#erro-laudo', f);
       if (!fd.get('decisao')) { e.textContent = 'Selecione sua decisão sobre a sugestão da IA.'; return; }
+      if (fd.get('decisao') === 'discordo' && !fd.get('classeFinal')) { e.textContent = 'Escolha a sua classificação para a variante.'; $('#classe-final', f).focus(); return; }
       if (!String(fd.get('conclusao')).trim() || !String(fd.get('recomendacao')).trim()) { e.textContent = 'Preencha a conclusão e a recomendação.'; return; }
       analiseAtual.ex = exames.assinar(ex.id, {
-        decisao: fd.get('decisao'), conclusao: String(fd.get('conclusao')).trim(), recomendacao: String(fd.get('recomendacao')).trim(),
+        decisao: fd.get('decisao'),
+        classeFinal: fd.get('decisao') === 'concordo' ? ex.classe : fd.get('decisao') === 'inconclusivo' ? 'inconclusivo' : fd.get('classeFinal'),
+        conclusao: String(fd.get('conclusao')).trim(), recomendacao: String(fd.get('recomendacao')).trim(),
         geneticista: `Geneticista responsável (${s.email})`
       });
       renderResultado();
@@ -307,7 +317,6 @@ export function paginaGeneticista() {
     listaExemplos.append(h('span', { class: 'text-down-01' }, 'Carregando exemplos…'));
     api.exemplos().then(casos => {
       if (!doenca.disponivel) return;
-      exemplosCache = casos;
       listaExemplos.textContent = '';
       if (!casos.length) { listaExemplos.append(h('span', { class: 'text-down-01' }, 'Sem exemplos disponíveis. Digite a variante.')); return; }
       casos.forEach(c => listaExemplos.append(h('button', {
