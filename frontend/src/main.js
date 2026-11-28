@@ -50,7 +50,7 @@ function montarCasca(pagina) {
       h('div', { class: 'cab-acoes' },
         barraAcessibilidade(),
         s && h('span', { class: 'conta-atual' }, h('i', { class: 'fas fa-user-circle', 'aria-hidden': 'true' }), ' ', ACCOUNTS[s.tipo].rotulo),
-        s && h('button', { class: 'br-button secondary small', type: 'button', onclick: async () => { await api.logout(); session.clear(); location.href = 'index.html'; } },
+        s && h('button', { class: 'br-button secondary small', type: 'button', onclick: async () => { await api.logout(s.tipo); session.clear(); location.href = 'index.html'; } },
           h('i', { class: 'fas fa-sign-out-alt mr-1', 'aria-hidden': 'true' }), 'Sair'))),
     s && h('nav', { class: 'menu-principal', id: 'menu-principal', 'aria-label': 'Menu principal' },
       h('ul', { class: 'container-lg' },
@@ -68,7 +68,7 @@ function montarCasca(pagina) {
         h('a', { href: 'https://vlibras.gov.br/', target: '_blank', rel: 'noopener' }, 'VLibras'))));
 
   const vivo = h('div', { id: 'aviso-vivo', class: 'sr-only', role: 'status', 'aria-live': 'polite' });
-  document.body.prepend(vivo, cabecalho, skip);
+  document.body.prepend(skip, vivo, cabecalho);
   document.body.append(rodape);
 }
 
@@ -92,7 +92,7 @@ function iniciar() {
   if (pagina) pagina();
   // o servidor é quem manda: sem sessão válida (cookie), volta para o login
   if (document.body.dataset.page !== 'login' && session.get()) {
-    api.sessao().then(srv => { if (srv.tipo !== session.get()?.tipo) { session.clear(); location.replace('index.html'); } }).catch(e => { if (e.status === 401) { session.clear(); location.replace('index.html?expirou=1'); } });
+    api.sessao(session.get().tipo).catch(e => { if (e.status === 401) { session.clear(); location.replace('index.html?expirou=1'); } });
   }
   document.addEventListener('keydown', ev => {
     if (ev.altKey && ev.key.toLowerCase() === 'c') { ev.preventDefault(); const b = $('#btn-contraste'); if (b) b.click(); }

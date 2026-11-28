@@ -162,6 +162,16 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .texto-resumo { white-space: pre-line; }
 .relatorio-gen { margin-bottom: 1.5rem; }
 
+/* sugestão da IA em destaque (≥ 28 px) e frase da decisão legível (≥ 16 px) */
+.sugestao-ia { font-size: 1.75rem; line-height: 1.2; margin: 1rem 0 .25rem; font-family: var(--fonte-titulo); }
+.sugestao-ia strong { font-weight: 700; }
+.sugestao-danger { color: var(--cor-perigo-texto); }
+.sugestao-warning { color: var(--cor-alerta-texto); }
+.sugestao-success { color: var(--cor-sucesso-texto); }
+.sugestao-info { color: var(--cor-info-texto); }
+.frase-decisao { font-size: 1.05rem; font-weight: 600; color: var(--cor-texto); margin: 0 0 1rem; }
+.decisao-geneticista { font-size: 1.05rem; }
+
 /* ---------- fila (P3) ---------- */
 .prova-escala { font-size: 1.2rem; font-weight: 700; background: var(--cor-destaque-claro); border: 1px solid var(--cor-destaque-escuro); border-radius: 6px; padding: .8rem 1rem; }
 .linha-clicavel { cursor: pointer; }

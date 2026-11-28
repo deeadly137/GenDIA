@@ -281,7 +281,7 @@ npm run lint                  # ESLint + verificação de tokens (nenhuma cor li
 
 A API tem login por conta (clínica e laboratório geneticista), em `src/api/auth.py`:
 
-- Senhas guardadas só como hash PBKDF2-HMAC-SHA256 (com salt) em `data/contas_demo.json`; sessão em cookie assinado, `HttpOnly` e `SameSite=Lax`, válida por 8 horas; bloqueio após 5 erros em 5 minutos.
+- Senhas guardadas só como hash PBKDF2-HMAC-SHA256 (com salt) em `data/contas_demo.json`; um cookie de sessão assinado por tipo de conta (`HttpOnly`, `SameSite=Lax`, 8 horas), então clínica e laboratório podem estar logados ao mesmo tempo no mesmo navegador; bloqueio após 5 erros em 5 minutos.
 - `./run.sh` liga `GENDIA_AUTH=1`: `/api/analisar`, `/api/fila` e `/api/exemplos` exigem sessão do laboratório (a clínica recebe 403). Sem a variável (testes, desenvolvimento) esses endpoints ficam abertos.
 - **Contas de demonstração** (só para testar; troque antes de qualquer uso real): `laboratorio@gendia.demo` e `clinica@gendia.demo`, senha `gendia-demo-2026`.
 - Nova conta: `.venv/bin/python -m src.api.auth adicionar clinica nome@exemplo.gov.br` (pede a senha sem eco). Em produção use `GENDIA_CONTAS` (arquivo próprio) e `GENDIA_SEGREDO` (segredo fixo das sessões).

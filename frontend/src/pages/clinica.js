@@ -1,5 +1,5 @@
 import { doencaPorId } from '../doencas.js';
-import { h, $, fmtData, requireRole, exames, classeTag } from '../lib.js';
+import { h, $, fmtData, requireRole, exames, classeTag, classeDecidida } from '../lib.js';
 import { blocoConduta, blocoResumo } from './componentes.js';
 import { reguaPontuacao } from './graficos.js';
 
@@ -16,6 +16,12 @@ export function paginaClinica() {
     laudos.forEach(e => raiz.append(cartao(e)));
   }
 
+  /* o que a clínica vê no cabeçalho: a decisão do geneticista, nunca a classe sugerida pela IA */
+  function decisaoTag(e) {
+    const c = classeDecidida(e);
+    return c ? classeTag(c) : h('span', { class: 'br-tag status info' }, 'Decisão no laudo');
+  }
+
   /* imprime só este laudo: o CSS de impressão esconde o resto da página */
   function imprimir(secao) {
     secao.setAttribute('data-imprimir', '');
@@ -29,9 +35,11 @@ export function paginaClinica() {
     const novo = h('span', { class: 'br-tag status info', hidden: e.lido });
     const corpo = h('div', { id: 'corpo-' + e.id, class: 'content', hidden: true },
       h('h2', { class: 'text-up-01' }, 'Resposta formal do geneticista'),
+      h('p', { class: 'decisao-geneticista' }, h('strong', {}, 'Decisão do geneticista: '), decisaoTag(e)),
       h('p', {}, h('strong', {}, 'Conclusão: '), l.conclusao),
       h('p', {}, h('strong', {}, 'Avaliação e recomendação: '), l.recomendacao),
       h('p', { class: 'text-down-01' }, `Assinado por ${l.geneticista} em ${fmtData(e.liberado)}.`),
+      e.analise && h('h3', { class: 'text-up-01' }, 'Apoio da IA (sugestão, não é o laudo)'),
       e.analise && reguaPontuacao(e.analise),
       blocoConduta(e.analise && e.analise.condutaSegura),
       e.analise && blocoResumo(e.analise),
@@ -48,10 +56,11 @@ export function paginaClinica() {
         if (!aberto) { exames.marcarLido(e.id); novo.hidden = true; }
       }
     }, h('span', { class: 'icon' }, h('i', { class: 'fas fa-chevron-down', 'aria-hidden': 'true' })),
-      h('span', { class: 'title' }, `${e.id} – ${doencaPorId(e.doenca).nome}: ${e.gene} ${e.mudanca} `), classeTag(e.classe));
+      h('span', { class: 'title' }, `${e.id} – ${doencaPorId(e.doenca).nome}: ${e.gene} ${e.mudanca} `), decisaoTag(e));
     const secao = h('section', { class: 'mb-3', 'aria-label': 'Laudo ' + e.id }, novo, h('div', { class: 'acordeao' }, h('div', { class: 'item' }, cab, corpo)));
     return secao;
   }
 
   render();
+  window.addEventListener('storage', ev => { if (ev.key === 'gendia.exames' || ev.key === null) render(); });
 }
