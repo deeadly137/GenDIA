@@ -471,3 +471,18 @@ def test_mudanca_aceita_minusculas():
         assert r.status_code == 200, mudanca
         assert r.json()["classe"] == "provavelmente_benigna"
     assert _analisar("GCK", "p.arg43ter").status_code == 422  # stop-gain segue fora do escopo
+
+
+def test_resumo_gemini_sem_markdown(monkeypatch):
+    # a DIA não pode mostrar asteriscos crus na tela (*HNF1B*, **negrito**)
+    from src.api import resumo
+
+    monkeypatch.setattr(resumo, "_gemini_ativo", lambda: True)
+    monkeypatch.setattr(
+        resumo, "_chamar_gemini",
+        lambda *a, **k: "## Resumo\n- A variante p.Ala531Pro no gene *HNF1B* é **provavelmente benigna**.\n- Análises _in silico_ `indeterminadas`.",
+    )
+    texto, fonte = resumo.gerar_resumo("HNF1B", "p.Ala531Pro", 0.1, "escala", "provavelmente_benigna", [], 0.0017)
+    assert fonte == resumo.FONTE_GEMINI
+    assert not any(ch in texto for ch in "*`#_")
+    assert texto == "Resumo A variante p.Ala531Pro no gene HNF1B é provavelmente benigna. Análises in silico indeterminadas."

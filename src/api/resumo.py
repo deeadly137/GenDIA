@@ -106,7 +106,9 @@ def _chamar_gemini(gene: str, mudanca: str, escore: float, escala: str, classe: 
         "nunca afirme um diagnóstico; nunca recomende iniciar, mudar, reduzir ou "
         "interromper qualquer medicação, inclusive insulina; deixe explícita a "
         "incerteza quando a classe for VUS; chame a classe de \"sugestão do motor\" (nunca \"a IA classificou\"); não use siglas de critérios como BA1, BS1, PM2, PP3 ou BP4; não trate ausência de registro em um "
-        "banco populacional como evidência de patogenicidade: isso é dado ausente.\n\n"
+        "banco populacional como evidência de patogenicidade: isso é dado ausente; "
+        "responda em texto corrido simples, sem Markdown (sem asteriscos, negrito, "
+        "itálico, títulos ou listas).\n\n"
         f"Gene: {gene}\n"
         f"Mudança proteica: {mudanca}\n"
         f"Classe calculada: {_CLASSE_TEXTO.get(classe, classe)}\n"
@@ -120,12 +122,22 @@ def _chamar_gemini(gene: str, mudanca: str, escore: float, escala: str, classe: 
     return texto or None
 
 
+def _limpar_markdown(texto: str) -> str:
+    """Tira a formatação Markdown que o Gemini às vezes manda (*gene*, **negrito**, listas)."""
+    texto = re.sub(r"[*`]+", "", texto)
+    texto = re.sub(r"(?<!\w)_([^_\n]+)_(?!\w)", r"\1", texto)
+    texto = re.sub(r"^[ \t]{0,3}#{1,6}[ \t]*", "", texto, flags=re.M)
+    texto = re.sub(r"^[ \t]*[-•][ \t]+", "", texto, flags=re.M)
+    return re.sub(r"[ \t]*\n+[ \t]*", " ", texto).strip()
+
+
 def gerar_resumo(gene: str, mudanca: str, escore: float, escala: str, classe: str,
                  fatores: list[dict], af_abraom) -> tuple[str, str]:
     """Devolve (relatorio_medico, fonte_relatorio). Falha silenciosa -> texto pronto."""
     if _gemini_ativo():
         try:
             texto = _chamar_gemini(gene, mudanca, escore, escala, classe, fatores, af_abraom)
+            texto = _limpar_markdown(texto or "")
             if texto:
                 return texto, FONTE_GEMINI
         except Exception as exc:  # cota, chave inválida, rede etc.
