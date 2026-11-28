@@ -4,15 +4,17 @@ Endpoints:
 - POST /api/analisar  {"gene": "GCK", "mudanca": "p.Arg43His"}
 - GET  /api/exemplos  (lê exemplos/casos.json; fallback seguro interno)
 - GET  /api/metricas  (métricas reais quando existirem; nunca inventa valores)
+- GET  /api/fila      (VUS ordenadas por prioridade_reanalise, com tempo medido)
 
-Serve web/dist como estático quando existir (frontend da Laura).
+Serve web/dist (documentado) ou frontend/dist como estático, sem duplicar
+frontend: o primeiro que existir.
 """
 from __future__ import annotations
 
 import json
 import os
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -28,6 +30,7 @@ from .dados import (
     normalizar_mudanca,
     para_float,
 )
+from .fila import montar_fila
 from src.dados.escopo import mudanca_missense
 from .resumo import CONDUCTA_SEGURA, gerar_resumo
 
@@ -43,17 +46,17 @@ EXEMPLOS_FALLBACK = [
     {
         "gene": "GCK",
         "mudanca": "p.Ala454Glu",
-        "descricao": "GCK com AlphaMissense 0,99 — caminho 'provavelmente patogênica'.",
+        "descricao": "AlphaMissense 0,99 (PP3 forte) e rara no gnomAD: pontuação alta de suspeita, mas segue VUS sem evidência clínica.",
     },
     {
         "gene": "ABCC8",
         "mudanca": "p.Ala1369Ser",
-        "descricao": "Muito frequente no gnomAD (64,7%) — caminho 'provavelmente benigna'.",
+        "descricao": "Muito frequente no gnomAD (64,7%): BA1, provavelmente benigna.",
     },
     {
-        "gene": "ABCC8",
-        "mudanca": "p.Val1572Ile",
-        "descricao": "Presente no ABraOM (4,5% dos brasileiros) — mostra o efeito do filtro brasileiro.",
+        "gene": "HNF1B",
+        "mudanca": "p.Ala531Pro",
+        "descricao": "Sem ABraOM fica VUS; com o filtro brasileiro (BA1 no ABraOM) vira provavelmente benigna.",
     },
 ]
 
@@ -69,21 +72,62 @@ class Fator(BaseModel):
     efeito: float | str
 
 
+class Criterio(BaseModel):
+    codigo: str
+    forca: int
+    motivo: str
+
+
 class RespostaAnalisar(BaseModel):
-    prob_patogenica: float
     classe: Literal["provavelmente_patogenica", "vus_mantida", "provavelmente_benigna"]
+    criterios: list[Criterio]
+    pontos: Optional[int]
+    escore: float
+    escala: str
     sem_abraom: float
     com_abraom: float
+    prioridade_reanalise: int
+    mudou_com_abraom: bool
+    relatorio_geneticista: str
+    relatorio_medico: str
+    fonte_relatorio: Literal["gemini", "texto_pronto"]
+    # Compatibilidade com a tela atual (Laura): campos antigos preservados.
+    # prob_patogenica fica opcional (null) porque o escore do motor não é
+    # probabilidade calibrada.
+    prob_patogenica: Optional[float] = None
     fatores: list[Fator]
     resumo_medico: str
     conduta_segura: str
-    fonte_resumo: Literal["gemini", "texto_pronto"]
+    fonte_resumo: str
+
+
+class ItemFila(BaseModel):
+    posicao: int
+    variante_id: str
+    gene: str
+    mudanca: str
+    classe: Literal["provavelmente_patogenica", "vus_mantida", "provavelmente_benigna"]
+    pontos: Optional[int]
+    escore: float
+    prioridade_reanalise: int
+    mudou_com_abraom: bool
+
+
+class RespostaFila(BaseModel):
+    fonte_modelo: str
+    escopo: str
+    n_variantes: int
+    itens_retornados: int
+    ordenacao: str
+    tempo_total_ms: float
+    tempo_medio_por_variante_ms: float
+    fila: list[ItemFila]
 
 
 app = FastAPI(
     title="API MODY",
     description="Triagem de variantes em genes de MODY com filtro populacional brasileiro (ABraOM).",
-    version="0.1.0",
+    version="0.2.0",
 )
 app.add_middleware(
     CORSMiddleware,
@@ -91,6 +135,38 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+def _relatorio_geneticista(gene: str, mudanca: str, resultado: dict) -> str:
+    """Relatório técnico (para o geneticista), auditável pelos critérios."""
+    criterios_txt = "; ".join(
+        f"{c['codigo']} ({c['forca']:+d}): {c['motivo']}" for c in resultado["criterios"]
+    ) or "nenhum critério aplicado"
+    pontos = resultado.get("pontos")
+    pontos_txt = f"{pontos:+d}" if isinstance(pontos, int) else "n/d"
+    classe_sem = resultado.get("classe_sem_abraom")
+    if resultado["mudou_com_abraom"]:
+        efeito = (
+            "mudou a classe sugerida"
+            if classe_sem and classe_sem != resultado["classe"]
+            else "mudou os pontos (classe mantida)"
+        )
+    else:
+        efeito = "não mudou a conclusão"
+    comparacao = f"escore {resultado['sem_abraom']:.2f}"
+    if classe_sem:
+        comparacao += f" (classe {classe_sem})"
+    return (
+        f"Triagem ACMG/AMP de apoio (não é laudo) — {gene} {mudanca}. "
+        f"Fonte do motor: {resultado['fonte_modelo']}. "
+        f"Classe sugerida: {resultado['classe']}. "
+        f"Pontos: {pontos_txt}; escore {resultado['escore']:.2f} "
+        f"({resultado['escala']}). "
+        f"Sem ABraOM: {comparacao}; com ABraOM: escore {resultado['com_abraom']:.2f} "
+        f"— o filtro brasileiro {efeito}. "
+        f"Prioridade de reanálise: {resultado['prioridade_reanalise']}/100. "
+        f"Critérios: {criterios_txt}."
+    )
 
 
 @app.post("/api/analisar", response_model=RespostaAnalisar)
@@ -115,33 +191,44 @@ def analisar(pedido: PedidoAnalisar, response: Response) -> RespostaAnalisar:
     except VarianteAmbiguaError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     if linha is None:
-        mudanca = pedido.mudanca.strip()
+        mudanca_pedida = pedido.mudanca.strip()
         raise HTTPException(
             status_code=404,
-            detail=f"Variante {gene} {mudanca} não encontrada na base local ({ARQ_TSV}).",
+            detail=f"Variante {gene} {mudanca_pedida} não encontrada na base local ({ARQ_TSV}).",
         )
 
     resultado = analisar_modelo(linha)
     response.headers["X-Mody-Modelo"] = resultado["fonte_modelo"]
 
+    mudanca_linha = str(linha.get("mudanca_proteina") or mudanca).strip()
     af_abraom = para_float(linha.get("af_abraom"))
-    resumo, fonte_resumo = gerar_resumo(
+    relatorio_medico, fonte_relatorio = gerar_resumo(
         gene=gene,
-        mudanca=linha.get("mudanca_proteina", pedido.mudanca.strip()),
-        prob=resultado["prob_patogenica"],
+        mudanca=mudanca_linha,
+        escore=resultado["escore"],
+        escala=resultado["escala"],
         classe=resultado["classe"],
         fatores=resultado["fatores"],
         af_abraom=af_abraom,
     )
     return RespostaAnalisar(
-        prob_patogenica=resultado["prob_patogenica"],
         classe=resultado["classe"],
+        criterios=resultado["criterios"],
+        pontos=resultado.get("pontos"),
+        escore=resultado["escore"],
+        escala=resultado["escala"],
         sem_abraom=resultado["sem_abraom"],
         com_abraom=resultado["com_abraom"],
+        prioridade_reanalise=resultado["prioridade_reanalise"],
+        mudou_com_abraom=resultado["mudou_com_abraom"],
+        relatorio_geneticista=_relatorio_geneticista(gene, mudanca_linha, resultado),
+        relatorio_medico=relatorio_medico,
+        fonte_relatorio=fonte_relatorio,
+        prob_patogenica=None,  # escore não é probabilidade; campo opcional preservado
         fatores=resultado["fatores"],
-        resumo_medico=resumo,
+        resumo_medico=relatorio_medico,
         conduta_segura=CONDUCTA_SEGURA,
-        fonte_resumo=fonte_resumo,
+        fonte_resumo=fonte_relatorio,
     )
 
 
@@ -214,11 +301,41 @@ def metricas() -> dict:
     }
 
 
-@app.get("/")
-def raiz() -> dict:
-    return {"servico": "API MODY", "status": "ok", "docs": "/docs"}
+@app.get("/api/fila", response_model=RespostaFila)
+def fila(
+    response: Response,
+    limite: int | None = Query(
+        default=None, ge=1,
+        description="Máximo de itens retornados; sem limite, devolve a fila inteira.",
+    ),
+) -> RespostaFila:
+    """Fila de VUS/conflitantes ordenada por prioridade_reanalise.
+
+    Usa ``avaliar_lote`` do motor real (``src.modelo.motor``) quando
+    disponível; sem o motor, o fallback interno pontua a fila. A origem vem
+    no corpo (``fonte_modelo``) e no cabeçalho ``X-Mody-Modelo``; a migração
+    para o motor é automática, sem reiniciar a aplicação.
+    """
+    resultado = montar_fila(limite)
+    response.headers["X-Mody-Modelo"] = resultado["fonte_modelo"]
+    return RespostaFila(**resultado)
 
 
-_DIST = os.path.join(RAIZ, "web", "dist")
-if os.path.isdir(_DIST):
+# Frontend (Laura): serve o primeiro que existir, sem duplicar arquivos.
+# web/dist é o caminho documentado e tem prioridade; frontend/dist é a
+# convenção Vite da interface em desenvolvimento. A detecção vem antes da
+# rota "/" para que o index.html do SPA não seja sombreado pelo JSON de
+# status; as rotas /api/* são registradas antes e sempre vencem o mount.
+_PASTAS_FRONTEND = [
+    os.path.join(RAIZ, "web", "dist"),
+    os.path.join(RAIZ, "frontend", "dist"),
+]
+_DIST = next((pasta for pasta in _PASTAS_FRONTEND if os.path.isdir(pasta)), None)
+
+if _DIST is not None:
+    # Com interface construída, "/" entrega o index.html do SPA.
     app.mount("/", StaticFiles(directory=_DIST, html=True), name="web")
+else:
+    @app.get("/")
+    def raiz() -> dict:
+        return {"servico": "API MODY", "status": "ok", "docs": "/docs"}

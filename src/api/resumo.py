@@ -34,10 +34,10 @@ def _gemini_ativo() -> bool:
     return bool(os.environ.get("GEMINI_API_KEY", "").strip())
 
 
-def _texto_pronto(gene: str, mudanca: str, prob: float, classe: str,
+def _texto_pronto(gene: str, mudanca: str, escore: float, escala: str, classe: str,
                   fatores: list[dict], af_abraom) -> str:
     partes = [
-        f"Variante {gene} {mudanca}: pontuação interna de patogenicidade {prob:.3f}, "
+        f"Variante {gene} {mudanca}: escore de evidências {escore:.2f} ({escala}), "
         f"classificada como {_CLASSE_TEXTO.get(classe, classe)}."
     ]
     if fatores:
@@ -55,7 +55,7 @@ def _texto_pronto(gene: str, mudanca: str, prob: float, classe: str,
     return " ".join(partes)
 
 
-def _chamar_gemini(gene: str, mudanca: str, prob: float, classe: str,
+def _chamar_gemini(gene: str, mudanca: str, escore: float, escala: str, classe: str,
                    fatores: list[dict], af_abraom) -> str | None:
     from google import genai  # import tardio: dependência opcional em execução
 
@@ -78,7 +78,7 @@ def _chamar_gemini(gene: str, mudanca: str, prob: float, classe: str,
         f"Gene: {gene}\n"
         f"Mudança proteica: {mudanca}\n"
         f"Classe calculada: {_CLASSE_TEXTO.get(classe, classe)}\n"
-        f"Probabilidade estimada (0 a 1): {prob:.3f}\n"
+        f"Escore de evidências (0 a 1; 0,5 = neutro): {escore:.2f} — {escala}\n"
         f"Frequência no ABraOM (brasileiros): {af_abraom if af_abraom else 'sem registro na base brasileira; dado ausente, não evidência de patogenicidade'}\n"
         f"Fatores:\n{lista_fatores}"
     )
@@ -88,14 +88,14 @@ def _chamar_gemini(gene: str, mudanca: str, prob: float, classe: str,
     return texto or None
 
 
-def gerar_resumo(gene: str, mudanca: str, prob: float, classe: str,
+def gerar_resumo(gene: str, mudanca: str, escore: float, escala: str, classe: str,
                  fatores: list[dict], af_abraom) -> tuple[str, str]:
-    """Devolve (resumo_medico, fonte_resumo). Falha silenciosa -> texto pronto."""
+    """Devolve (relatorio_medico, fonte_relatorio). Falha silenciosa -> texto pronto."""
     if _gemini_ativo():
         try:
-            texto = _chamar_gemini(gene, mudanca, prob, classe, fatores, af_abraom)
+            texto = _chamar_gemini(gene, mudanca, escore, escala, classe, fatores, af_abraom)
             if texto:
                 return texto, FONTE_GEMINI
         except Exception as exc:  # cota, chave inválida, rede etc.
             print(f"[resumo] Gemini indisponível ({exc!r}); usando texto pronto")
-    return _texto_pronto(gene, mudanca, prob, classe, fatores, af_abraom), FONTE_TEXTO
+    return _texto_pronto(gene, mudanca, escore, escala, classe, fatores, af_abraom), FONTE_TEXTO

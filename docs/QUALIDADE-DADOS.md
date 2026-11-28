@@ -6,6 +6,7 @@
 - Excluídos stop-gain (`...Ter`), start-loss (`p.Met1...`, somente posição 1) e stop-loss (`p.Ter...`).
 - `p.Met1513Ile`, por exemplo, é missense e permanece.
 - Aceito `variante_id` somente com nucleotídeos A/C/G/T.
+- As 19 variantes `p.Met1` são movidas para `data/quarentena.tsv` com motivo `start_loss_p.Met1`.
 
 ## Contagens verificadas
 
@@ -13,12 +14,30 @@
 |---|---:|
 | Fonte `features_mody.tsv` | 3.829 |
 | Missense | 3.470 |
-| Não missense em quarentena | 359 |
+| Start-loss `p.Met1` em quarentena | 19 |
+| Outros não missense em quarentena | 340 |
 | ID inválido em quarentena | 1 |
 | Parquet final válido | 3.469 |
 | Quarentena total | 360 |
 
 No Parquet final: 901 rótulos patogênicos/prováveis, 75 benignos/prováveis e 2.493 sem rótulo. Há 76 registros com ABraOM.
+
+## Contagens alélicas (`ac_gnomad`, `an_gnomad`, `ac_abraom`, `an_abraom`)
+
+Fontes externas não versionadas (mantidas fora do repositório):
+- gnomAD v4: `/home/deadly/OpenBot/Downloads/gnomad_genes.tsv` — colunas `variant_id`, `ac_total`, `an_total`.
+- ABraOM: `/home/deadly/OpenBot/Downloads/abraom_genes.tsv` — colunas `Chr`, `Start`, `Ref`, `Alt`, `Allele_ALT_count`, `Allele_number`; `variant_id` construído como `Chr-Start-Ref-Alt`.
+
+Join realizado por `variante_id` (left join). Valores permanecem nulos quando não há correspondência.
+
+| Fonte | Registros com match no Parquet final | Total no Parquet final |
+|---|---|---:|
+| gnomAD | 1.758 | 3.469 |
+| ABraOM | 76 | 3.469 |
+
+Validação: `ac <= an` e `an > 0` linha a linha para todos os registros preenchidos.
+
+Citação ABraOM: Naslavsky et al. 2022.
 
 ## Duplicatas
 

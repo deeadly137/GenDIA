@@ -53,20 +53,23 @@ class TestPipeline:
         )
         assert quarentena.num_rows == 360
         motivos = quarentena.column("motivo").to_pylist()
-        assert motivos.count("fora_do_escopo_nao_missense") == 359
+        assert motivos.count("fora_do_escopo_nao_missense") == 340
+        assert motivos.count("start_loss_p.Met1") == 19
         assert motivos.count("variante_id_invalido") == 1
 
     def test_metadados_rastreabilidade(self, tabela_features):
         raw = tabela_features.schema.metadata.get(b"mody")
         assert raw is not None
         meta = json.loads(raw.decode("utf-8"))
-        # o pipeline grava o caminho relativo com o separador do sistema (\ no Windows)
-        assert meta["origem"].replace("\\", "/") == "data/features_mody.tsv"
+        assert meta["origem"] == "data/features_mody.tsv"
+        assert "\\" not in meta["origem"], "origem deve usar forward slashes para portabilidade Windows"
         assert meta["linhas_origem"] == 3829
         assert meta["linhas_missense"] == 3470
         assert meta["linhas_esperadas"] == 3469
         assert meta["linhas_quarentena"] == 360
         assert set(meta["genes_permitidos"]) == GENES_PERMITIDOS
+        assert meta.get("colunas_derivadas_status") == "populado_por_join"
+        assert "fontes_contagens" in meta
 
 
 class TestContratos:
@@ -93,6 +96,23 @@ class TestContratos:
     def test_colunas_auxiliares_presentes(self, tabela_features):
         for col in ("classe_clinvar", "af_gnomad_amr", "clinvar_variation_id"):
             assert col in tabela_features.column_names
+
+    def test_colunas_derivadas_presentes(self, tabela_features):
+        for col in ("ac_gnomad", "an_gnomad", "ac_abraom", "an_abraom"):
+            assert col in tabela_features.column_names
+
+    def test_contagens_alelicas_consistentes(self, tabela_features):
+        import pyarrow.compute as pc
+        for col_ac, col_an in (("ac_gnomad", "an_gnomad"), ("ac_abraom", "an_abraom")):
+            ac = tabela_features.column(col_ac)
+            an = tabela_features.column(col_an)
+            # ao menos algum valor preenchido
+            assert ac.null_count < len(ac), f"{col_ac} totalmente nulo"
+            assert an.null_count < len(an), f"{col_an} totalmente nulo"
+            # ac <= an linha a linha (ignorando nulos)
+            df = tabela_features.select([col_ac, col_an]).to_pandas()
+            df_valido = df.dropna()
+            assert (df_valido[col_ac] <= df_valido[col_an]).all(), f"{col_ac} > {col_an} em alguma linha"
 
     def test_genes_apenas_permitidos(self, tabela_features):
         genes = set(pc.unique(tabela_features.column("gene")).to_pylist())
