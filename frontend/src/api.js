@@ -36,7 +36,7 @@ async function pedir(caminho, opcoes) {
 /* mensagens amigáveis para o usuário (a mensagem técnica da API vai como complemento) */
 export function mensagemErro(err, contexto) {
   // remove caminhos de arquivo do servidor que a API possa incluir na mensagem
-  const limpo = (err.detail || '').replace(/\s*\([^)]*[\/\\][^)]*\)/g, '');
+  const limpo = (err.detail || '').replace(/\s*\([^)]*[/\\][^)]*\)/g, '');
   const extra = limpo && err.status ? ` Detalhe: ${limpo}` : '';
   switch (err.status) {
     case 403: return 'Sua conta não tem acesso a este recurso.';

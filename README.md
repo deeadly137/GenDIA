@@ -260,19 +260,21 @@ variantes). *Lista final a confirmar pela equipe.*
 
 ## Interface (GenDIA)
 
-O front fica em `frontend/` (Vite, JavaScript puro, Design System gov.br e VLibras) e o build vai para `web/dist`, que a API serve em http://localhost:8000.
+O front fica em `frontend/` (Vite, JavaScript puro, tokens de cor alinhados ao Design System gov.br e VLibras) e o build vai para `web/dist`, que a API serve em http://localhost:8000.
 
 ```bash
 ./run.sh                      # sobe a API e o front já compilado em :8000
 cd frontend && npm install    # só para desenvolver o front
 npm run dev                   # http://localhost:5173, com /api apontando para a API local
 npm run build                 # gera ../web/dist (rodar antes de cada commit de entrega)
+npm run lint                  # ESLint + verificação de tokens (nenhuma cor literal fora de variables.css)
 ```
 
 - `geneticista.html` (conta de laboratório): seletor de doença com pesquisa (botão com seta que abre a lista) (catálogo em `frontend/src/doencas.js`; só MODY está disponível na API, as demais aparecem como "Em breve"); P1 análise de variante (exemplos de `/api/exemplos` ou gene + mudança) com comparação sem × com ABraOM, quadro "Conduta segura" e resumo para o médico com botão Copiar; P3 fila de VUS (`/api/fila`); laudo formal.
 - `clinica.html` (conta de clínica): laudos recebidos com a conduta segura e o resumo para o médico.
 - `home.html`: tela inicial comum às duas contas.
-- Acessibilidade: skip links (Alt+1/2/4), alto contraste (Alt+3), zoom do navegador (Ctrl + / Ctrl -) e VLibras em todas as telas.
+- Estilos em duas camadas: `frontend/src/styles/variables.css` (cores primitivas e tokens semânticos; o alto contraste só redefine tokens) e `style.css` (componentes, sem cores literais; mobile-first; inclui `@media print`).
+- Acessibilidade: skip links (Alt+1/2/4), alto contraste (Alt+C), zoom do navegador (Ctrl + / Ctrl -), VLibras em todas as telas e impressão do laudo na conta da clínica.
 - Os laudos entre laboratório e clínica ficam no navegador (demonstração); `GenDIA.resetDemo()` no console limpa tudo.
 
 ### Login e senha

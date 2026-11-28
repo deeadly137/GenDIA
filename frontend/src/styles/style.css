@@ -1,0 +1,213 @@
+/* Componentes do GenDIA. Só usam tokens de variables.css (sem cores literais) e são escritos
+   mobile-first: o padrão é a tela de 360px; `min-width` acrescenta o que cabe em telas maiores. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* ---------- base (tipografia no mesmo ritmo do Design System gov.br) ---------- */
+html { -webkit-text-size-adjust: 100%; }
+body { font-size: .875rem; line-height: 1.45; }
+h1 { font-size: 2.6rem; line-height: 1.15; margin: 0 0 2rem; }
+h2 { font-size: 1.26rem; line-height: 1.15; margin: 1.75rem 0 1.25rem; }
+h3 { font-size: 1.1rem; line-height: 1.2; margin: 1.25rem 0 .75rem; }
+p { font-size: 1.05rem; margin: 0 0 1rem; }
+small { font-size: .75rem; }
+ul, ol { margin: 0 0 1rem; }
+button, input, textarea { font-family: inherit; font-size: inherit; }
+body { background: var(--cor-fundo); color: var(--cor-texto); font-family: var(--fonte-texto); min-height: 100vh; display: flex; flex-direction: column; }
+h1, h2, h3, h4, h5, h6, p, li, dt, dd, th, td, label, legend, small, summary, figcaption, caption, strong, em { color: inherit; }
+h1, h2, h3, h4, .marca { font-family: var(--fonte-titulo); }
+h1, h2, h3, .marca { font-weight: 700; }
+main { flex: 1; outline: none; }
+[hidden] { display: none !important; }
+.container-lg { max-width: 1170px; margin: 0 auto; padding: 0 1rem; }
+main.container-lg { padding: 2rem 1rem 3rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+a { color: var(--cor-link); }
+figure { margin: 0; }
+figcaption { font-size: .85rem; color: var(--cor-texto-suave); }
+
+/* espaçamento e texto */
+.mr-1 { margin-right: .5rem; } .mr-2 { margin-right: 1rem; } .ml-1 { margin-left: .5rem; }
+.mt-2 { margin-top: 1rem; } .mt-3 { margin-top: 1.5rem; } .mt-4 { margin-top: 2rem; }
+.mb-0 { margin-bottom: 0; } .mb-2 { margin-bottom: 1rem; } .mb-3 { margin-bottom: 1.5rem; } .mb-5 { margin-bottom: 2.5rem; } .m-0 { margin: 0; }
+.text-up-01 { font-size: 1.15rem; } .text-up-02 { font-size: 1.35rem; } .text-down-01 { font-size: .85rem; color: var(--cor-texto-suave); }
+
+/* foco visível (WCAG 2.4.7) */
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--cor-foco); outline-offset: 2px; box-shadow: 0 0 0 5px var(--cor-foco-anel);
+}
+
+/* ---------- cabeçalho, menu, rodapé ---------- */
+.cabecalho { background: var(--cor-cabecalho-fundo); border-bottom: 6px solid var(--cor-destaque); }
+.cab-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; padding-top: .75rem; padding-bottom: .75rem; }
+.marca { display: flex; align-items: center; gap: .5rem; text-decoration: none; color: var(--cor-link); font-size: 1.4rem; }
+.logo { flex: none; }
+.logo-laco { stroke: var(--cor-logo-laco); }
+.logo-genes { stroke: var(--cor-logo-genes); }
+.nome-app { color: var(--cor-logo-gen); }
+.nome-app .dia-d { color: var(--cor-logo-d); }
+.nome-app .dia-i { color: var(--cor-logo-i); }
+.nome-app .dia-a { color: var(--cor-logo-a); }
+.cab-acoes { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.barra-a11y { display: flex; gap: .35rem; }
+.conta-atual { font-weight: 600; }
+.menu-principal { background: var(--cor-menu-fundo); }
+.menu-principal ul { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem; margin: 0 auto; padding-top: 0; padding-bottom: 0; }
+.menu-principal a { display: inline-block; padding: .9rem 1.1rem; color: var(--cor-menu-texto); text-decoration: none; font-weight: 600; border-bottom: 4px solid transparent; }
+.menu-principal a:hover { background: var(--cor-menu-hover); }
+.menu-principal a[aria-current="page"] { border-bottom-color: var(--cor-destaque); background: var(--cor-menu-ativo); }
+.rodape { background: var(--cor-rodape-fundo); border-top: 6px solid var(--cor-destaque); color: var(--cor-rodape-texto); padding: 1.5rem 0; font-size: .9rem; }
+.rodape p { margin: 0 0 .5rem; color: var(--cor-rodape-texto); }
+.rodape a { color: var(--cor-rodape-link); text-decoration: underline; }
+.aviso-decisao { font-size: 1.05rem; padding: .6rem .9rem; border-left: 6px solid var(--cor-destaque); background: var(--cor-rodape-aviso); }
+.br-skiplink { position: absolute; top: 0; left: 0; z-index: 2000; }
+.br-skiplink a { position: absolute; left: -9999px; background: var(--cor-menu-fundo); color: var(--cor-menu-texto); padding: .6rem 1rem; white-space: nowrap; }
+.br-skiplink a:focus { left: 0; }
+
+/* ---------- botões, formulários ---------- */
+.br-button { display: inline-flex; align-items: center; justify-content: center; padding: .6rem 1.2rem; border-radius: 100px; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; border: 2px solid var(--cor-primaria); background: transparent; color: var(--cor-primaria); min-height: 44px; }
+.br-button.secondary, .br-button.circle { background: var(--cor-superficie); }
+.br-button:hover { filter: brightness(.9); }
+.br-button.primary { background: var(--cor-destaque); border-color: var(--cor-destaque); color: var(--cor-sobre-destaque); }
+.br-button.small { padding: .35rem .9rem; min-height: 40px; }
+.br-button.circle { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; }
+.br-button:disabled { cursor: wait; opacity: .7; }
+.br-radio { margin-bottom: .5rem; } .br-radio input { margin-right: .5rem; }
+.campo { margin-bottom: 1.25rem; }
+.campo label, .br-textarea label { display: block; font-weight: 600; margin-bottom: .35rem; }
+.campo input, .br-textarea textarea, .busca-doenca { width: 100%; padding: .6rem .75rem; border: 1px solid var(--cor-borda-forte); border-radius: 4px; font: inherit; background: var(--cor-input-fundo); color: var(--cor-texto); }
+.campo-senha { display: flex; gap: .5rem; align-items: stretch; }
+.campo-senha input { flex: 1; }
+.campo-senha .br-button { min-width: 44px; }
+.erro { color: var(--cor-erro); font-weight: 600; min-height: 1.4em; }
+.erro:not(:empty)::before { content: "\26A0\FE0E  "; }
+
+/* ---------- mensagens, tags, cartões, tabelas ---------- */
+.br-message { display: flex; gap: .9rem; padding: 1rem; border-radius: 6px; border: 1px solid var(--cor-borda); background: var(--cor-superficie); margin: 1rem 0; }
+.br-message .icon, .br-message .content { padding: 0; margin: 0; }
+.br-message.info { border-color: var(--cor-info-borda); background: var(--cor-info-fundo); }
+.br-message.success { border-color: var(--cor-sucesso-borda); background: var(--cor-sucesso-fundo); }
+.br-message.warning { border-color: var(--cor-alerta-borda); background: var(--cor-alerta-fundo); }
+.aviso-sessao { margin: 0 0 1rem; }
+.indisponivel .content p { margin-top: .4rem; }
+.br-tag.status { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .6rem; border-radius: 100px; font-size: .85rem; font-weight: 600; border: 1px solid; background: var(--cor-superficie); white-space: nowrap; }
+.br-tag.info { border-color: var(--cor-info-borda); color: var(--cor-info-texto); background: var(--cor-info-fundo); }
+.br-tag.success { border-color: var(--cor-sucesso-borda); color: var(--cor-sucesso-texto); background: var(--cor-sucesso-fundo); }
+.br-tag.warning { border-color: var(--cor-alerta-borda); color: var(--cor-alerta-texto); background: var(--cor-alerta-fundo); }
+.br-tag.danger { border-color: var(--cor-perigo-borda); color: var(--cor-perigo-texto); background: var(--cor-perigo-fundo); }
+.br-card { background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-top: 6px solid var(--cor-destaque); border-radius: 8px; padding: 1.25rem; height: 100%; }
+.br-card .card-header, .br-card .card-header * { color: var(--cor-texto); }
+.card-footer { margin-top: 1rem; }
+.numero-grande { font-size: 3rem; font-weight: 700; color: var(--cor-primaria); line-height: 1; margin: .5rem 0; }
+.row { display: flex; flex-wrap: wrap; margin: 0 -.75rem; }
+.row > * { padding: 0 .75rem; width: 100%; }
+.br-table { overflow-x: auto; background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: 6px; }
+.br-table table { width: 100%; border-collapse: collapse; min-width: 640px; }
+.br-table th, .br-table td { padding: .7rem .9rem; text-align: left; border-bottom: 1px solid var(--cor-linha); vertical-align: top; background: var(--cor-superficie); color: var(--cor-texto); }
+.br-table thead th { background: var(--cor-tabela-cabecalho); border-bottom: 2px solid var(--cor-destaque-escuro); }
+.info-vazio { padding: 1rem; background: var(--cor-superficie); border: 1px dashed var(--cor-borda); border-radius: 6px; }
+
+/* ---------- login ---------- */
+.login-caixa { max-width: 520px; margin: 1.5rem auto 3rem; background: var(--cor-superficie); padding: 1.25rem; border: 1px solid var(--cor-borda); border-radius: 8px; }
+.login-caixa fieldset { border: 0; padding: 0; margin: 0 0 1.5rem; }
+.login-caixa legend { font-weight: 600; margin-bottom: .75rem; }
+.opcao-conta { display: block; padding: .9rem 1rem; border: 2px solid var(--cor-borda); border-radius: 6px; margin-bottom: .6rem; cursor: pointer; background: var(--cor-superficie); }
+.opcao-conta:has(input:checked) { border-color: var(--cor-destaque-escuro); background: var(--cor-selecionado); }
+.opcao-conta input { margin-right: .6rem; }
+.opcao-conta strong { font-weight: 500; }
+.opcao-conta small { display: block; margin-left: 1.6rem; color: var(--cor-texto-suave); }
+
+/* ---------- análise (P1) ---------- */
+.seletor-doenca { margin: 1.5rem 0; position: relative; }
+.gatilho-doenca { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: .75rem 1rem; background: var(--cor-superficie); border: 2px solid var(--cor-primaria); border-radius: 8px; font: inherit; color: inherit; cursor: pointer; min-height: 48px; text-align: left; }
+.gatilho-doenca .od-nome { font-weight: 700; margin-right: .5rem; }
+.gatilho-seta { color: var(--cor-primaria); transition: transform .15s; }
+.gatilho-doenca[aria-expanded="true"] .gatilho-seta { transform: rotate(180deg); }
+.caixa-doenca { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 4px; background: var(--cor-superficie); border: 2px solid var(--cor-primaria); border-radius: 8px; box-shadow: 0 8px 24px var(--cor-sombra); overflow: hidden; }
+.busca-doenca { border: 0; border-bottom: 1px solid var(--cor-borda); border-radius: 0; padding: .75rem 1rem; }
+.lista-doencas { list-style: none; margin: 0; padding: 0; max-height: 15rem; overflow-y: auto; position: relative; }
+.opcao-doenca { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; align-items: center; padding: .7rem 1rem; border-bottom: 1px solid var(--cor-linha); cursor: pointer; min-height: 44px; }
+.opcao-doenca:last-child { border-bottom: 0; }
+.opcao-doenca.ativa { background: var(--cor-ativo); }
+.opcao-doenca[aria-selected="true"] { background: var(--cor-selecionado); box-shadow: inset 6px 0 0 var(--cor-destaque-escuro); }
+.opcao-doenca[aria-selected="true"].ativa { outline: 2px solid var(--cor-primaria); outline-offset: -2px; }
+.od-nome { font-weight: 700; grid-column: 1; }
+.od-meta { font-size: .85rem; color: var(--cor-texto-suave); grid-column: 1; }
+.opcao-doenca .br-tag { grid-column: 2; grid-row: 1 / span 2; }
+.opcao-vazia { padding: 1rem; color: var(--cor-texto-suave); }
+
+.abas { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 3px solid var(--cor-destaque); margin: 1.5rem 0; }
+.aba { padding: .75rem 1.25rem; background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-bottom: 0; border-radius: 6px 6px 0 0; font: inherit; font-weight: 600; color: var(--cor-primaria); cursor: pointer; min-height: 44px; }
+.aba[aria-selected="true"] { background: var(--cor-destaque); color: var(--cor-sobre-destaque); border-color: var(--cor-destaque); }
+
+.form-analise, .form-laudo { background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: 8px; padding: 1.25rem; }
+.form-analise { margin-bottom: 1.5rem; }
+.form-laudo fieldset { border: 0; padding: 0; margin: 0 0 1.5rem; }
+.form-laudo legend { font-weight: 600; margin-bottom: .5rem; }
+.linha-campos { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; margin-top: 1rem; }
+.linha-campos .campo { flex: 1 1 220px; margin: 0; }
+.linha-campos .br-button { margin-top: 1.7rem; }
+.exemplos { display: flex; flex-wrap: wrap; }
+.status-analise { font-weight: 600; min-height: 1.4em; }
+#resultado { outline: none; }
+.cartao-resultado { background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-top: 6px solid var(--cor-destaque); border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem; }
+.resumo-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .5rem; }
+.comparacao { margin: 1.25rem 0; }
+.destaque-muda { border-width: 2px; }
+.sem-mudanca { color: var(--cor-texto-suave); }
+.lista-fatores { padding-left: 1.2rem; margin: .25rem 0 1rem; }
+.conduta-segura { background: var(--cor-alerta-fundo); border: 2px solid var(--cor-alerta-borda); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+.conduta-segura h3 { margin-bottom: .5rem; }
+.resumo-medico { background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-left: 6px solid var(--cor-destaque); border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem; }
+.texto-resumo { white-space: pre-line; }
+.relatorio-gen { margin-bottom: 1.5rem; }
+
+/* ---------- fila (P3) ---------- */
+.prova-escala { font-size: 1.2rem; font-weight: 700; background: var(--cor-destaque-claro); border: 1px solid var(--cor-destaque-escuro); border-radius: 6px; padding: .8rem 1rem; }
+.linha-clicavel { cursor: pointer; }
+.linha-clicavel:hover td, .linha-clicavel:hover th { background: var(--cor-hover); }
+.linha-muda td, .linha-muda th { background: var(--cor-linha-muda); }
+.linha-muda th { border-left: 6px solid var(--cor-alerta-borda); }
+
+/* ---------- gráficos em SVG ---------- */
+.grafico { margin: 1rem 0; }
+.grafico-svg { width: 100%; height: auto; display: block; background: var(--cor-grafico-fundo); border: 1px solid var(--cor-borda); border-radius: 6px; }
+.grafico figcaption { margin-top: .4rem; }
+.regua-fundo { fill: var(--cor-regua-fundo); stroke: var(--cor-regua-borda); stroke-width: 1.5; }
+.g-neutro { stroke: var(--cor-grafico-eixo); stroke-width: 2; stroke-dasharray: 5 4; }
+.g-eixo { stroke: var(--cor-grafico-eixo); stroke-width: 1.5; }
+.g-texto { font: 600 15px var(--fonte-texto); fill: var(--cor-grafico-texto); }
+.g-texto-peq { font: 500 13px var(--fonte-texto); fill: var(--cor-grafico-texto); }
+.g-zona { font: 700 13px var(--fonte-texto); fill: var(--cor-grafico-texto); }
+.marca-sem { fill: var(--cor-marca-sem-fundo); stroke: var(--cor-marca-sem-borda); stroke-width: 3.5; }
+.marca-com { fill: var(--cor-marca-com-fundo); stroke: var(--cor-marca-com-borda); stroke-width: 2; }
+.barra-normal { fill: var(--cor-barra); }
+.barra-muda { fill: var(--cor-barra-destaque); stroke: var(--cor-barra-destaque-borda); stroke-width: 2; }
+
+/* ---------- clínica ---------- */
+.acordeao .item { background: var(--cor-superficie); border: 1px solid var(--cor-borda); border-radius: 8px; overflow: hidden; }
+.acordeao .header { width: 100%; display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; text-align: left; padding: 1rem 1.2rem; background: var(--cor-superficie); border: 0; font: inherit; font-weight: 700; cursor: pointer; color: inherit; }
+.acordeao .header[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.acordeao .content { padding: 0 1.2rem 1.2rem; }
+
+/* ---------- telas maiores ---------- */
+@media (min-width: 600px) {
+  main.container-lg { padding-top: 3rem; }
+  .login-caixa { margin: 4rem auto 5rem; padding: 2rem; }
+  .marca { font-size: 1.6rem; }
+  .form-analise, .form-laudo, .cartao-resultado { padding: 1.5rem; }
+}
+@media (min-width: 768px) { .col-md-4 { width: 33.333%; } }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- impressão: só o laudo marcado com data-imprimir ---------- */
+@media print {
+  .br-skiplink, .cabecalho, .rodape, [vw], .barra-a11y, .nao-imprimir { display: none !important; }
+  body { background: var(--cinza-0); color: var(--preto); }
+  main.container-lg { padding: 0; max-width: none; }
+  main section[aria-label^="Laudo"]:not([data-imprimir]), main h1, main > p, main > .info-vazio { display: none !important; }
+  .acordeao .header { pointer-events: none; }
+  .acordeao .header .icon { display: none; }
+  .acordeao .item, .conduta-segura, .resumo-medico { break-inside: avoid; }
+}

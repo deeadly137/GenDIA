@@ -9,7 +9,6 @@ export function paginaGeneticista() {
   const raiz = $('#gen-conteudo');
   let aba = location.hash === '#fila' ? 'fila' : 'analisar';
   let analiseAtual = null; // { gene, mudanca, varianteId, ex, analise, ms }
-  let exemplosCache = null;
   let filaCache = null;
   let doenca = doencaAtual();
   const semAcento = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -307,7 +306,6 @@ export function paginaGeneticista() {
     listaExemplos.append(h('span', { class: 'text-down-01' }, 'Carregando exemplos…'));
     api.exemplos().then(casos => {
       if (!doenca.disponivel) return;
-      exemplosCache = casos;
       listaExemplos.textContent = '';
       if (!casos.length) { listaExemplos.append(h('span', { class: 'text-down-01' }, 'Sem exemplos disponíveis. Digite a variante.')); return; }
       casos.forEach(c => listaExemplos.append(h('button', {
