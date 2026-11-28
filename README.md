@@ -70,6 +70,11 @@ humana. O tempo por VUS vem de genes de câncer, não de MODY.
 ./run.sh teste    # alternativa: só roda os testes automáticos
 ```
 
+Abra http://localhost:8000 e entre com uma conta de demonstração (senha
+`gendia-demo-2026`): **`laboratorio@gendia.demo`** para analisar variantes e a
+fila de VUS, ou **`clinica@gendia.demo`** para ver os laudos recebidos. Caso da
+demo: **HNF1B p.Ala531Pro**, o 1º botão de exemplo.
+
 Requisitos: Python 3.13+ (testado no 3.13) e acesso à internet só na primeira
 execução (instalação das dependências em ambiente isolado `.venv/` dentro do
 projeto). Nenhuma base externa é baixada: os dados já estão em `data/`.
